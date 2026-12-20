@@ -35,6 +35,7 @@ On a phone, open the site and use "Add to Home Screen" to get a full-screen app 
 | `src/game/themes.jsx` | The five themes, all piece artwork (built from stacked 3D parts), shop items |
 | `src/components/Surface.jsx` | The textured playing surfaces: water, asphalt, tracks, deck plates, dirt |
 | `src/game/store.js` | Player profiles and saving |
+| `src/components/Backdrop.jsx` | The animated scenery behind the board for each theme |
 | `src/components/Board.jsx` | The tilted 3D board and touch dragging |
 | `src/screens/` | Home, Levels, Game, Shop, Family, Settings, player picker |
 

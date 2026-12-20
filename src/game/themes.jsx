@@ -448,17 +448,17 @@ function machine(W, c, hero, variant = 0) {
 export const THEMES = [
   {
     id: 'harbor', name: 'Harbor', hero: 'tugboat', exit: 'open water', art: boat, motion: 'bob',
-    page: '#D8F1F5', text: INK, floor: '#2E9BCB', frame: '#B9793F', frameDark: '#7C4D24',
+    page: '#CFEFF6', text: INK, floor: '#2E9BCB', frame: '#B9793F', frameDark: '#7C4D24',
     palette: ['#FF6A55', '#F3F5F8', '#2ED3A0', '#9B6BFF', '#FF7AC8', '#FF9F43', '#1B4F8F'],
   },
   {
     id: 'lot', name: 'Parking lot', hero: 'car', exit: 'the street', art: car,
-    page: '#E6E9EF', text: INK, floor: '#4A5162', frame: '#DADFE8', frameDark: '#9AA3B5',
+    page: '#1B1D40', text: '#FFFFFF', dark: true, floor: '#4A5162', frame: '#DADFE8', frameDark: '#9AA3B5',
     palette: ['#57B8FF', '#2ED3A0', '#FF7AC8', '#9B6BFF', '#F3F5F8', '#FF6A55', '#5EEAD4'],
   },
   {
     id: 'rail', name: 'Rail yard', hero: 'engine', exit: 'the main line', art: train,
-    page: '#F6E2CF', text: INK, floor: '#9A8166', frame: '#5B6478', frameDark: '#373E4E',
+    page: '#F3E6B8', text: INK, floor: '#9A8166', frame: '#5B6478', frameDark: '#373E4E',
     palette: ['#3A86FF', '#2ED3A0', '#6D597A', '#F3F5F8', '#E63946', '#118AB2', '#8AC926'],
   },
   {

@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useApp } from '../App.jsx'
 import Board from '../components/Board.jsx'
 import WinModal from '../components/WinModal.jsx'
+import Backdrop from '../components/Backdrop.jsx'
 import { isSolved, solve, withPos } from '../game/engine.js'
 import { CAMPAIGN, dailyLevel } from '../game/levels.js'
 import { paintById } from '../game/themes.jsx'
@@ -19,6 +20,21 @@ export default function Game({ mode, index }) {
   const [exiting, setExiting] = useState(false)
   const [reward, setReward] = useState(null)
   const [toast, setToast] = useState(null)
+  // Where the scenery's horizon goes: just behind the top edge of the board, wherever the board ends up on this screen.
+  const root = useRef(null)
+  const area = useRef(null)
+  const [horizon, setHorizon] = useState(0)
+  useLayoutEffect(() => {
+    const measure = () => {
+      const a = area.current.getBoundingClientRect()
+      const size = Math.min(a.width, a.height - 16)
+      setHorizon(Math.round(a.top - root.current.getBoundingClientRect().top + a.height / 2 - size / 2 + size * 0.13))
+    }
+    measure()
+    const ro = new ResizeObserver(measure)
+    ro.observe(area.current)
+    return () => ro.disconnect()
+  }, [])
   const latest = useRef(profile)
   latest.current = profile
   const moves = history.length
@@ -76,28 +92,30 @@ export default function Game({ mode, index }) {
   const onTrack = moves <= three ? 3 : moves <= two ? 2 : 1
   const title = mode === 'daily' ? "Today's puzzle" : `Level ${index + 1}`
   const hasNext = mode === 'campaign' && index + 1 < CAMPAIGN.length
+  const plate = `plate ${theme.dark ? 'dark' : ''}`
 
   return (
-    <div style={{ background: theme.page, color: theme.text, transition: 'background 300ms' }}>
-      <div className="screen !h-dvh">
+    <div ref={root} className="relative overflow-hidden" style={{ background: theme.page, color: theme.text }}>
+      <Backdrop theme={theme} horizon={horizon} />
+      <div className="screen !h-dvh relative z-10">
         <div className="flex items-center gap-3">
           <button className="btn btn-icon" onClick={() => { sfx.tap(); go(mode === 'daily' ? 'home' : 'levels') }} aria-label="Back"><Icon name="back" /></button>
-          <div className="flex-1 min-w-0">
+          <div className="flex-1 min-w-0"><div className={plate}>
             <h1 className="h-display text-[26px] truncate">{title}</h1>
             <div className="text-[14px] -mt-0.5 flex items-center gap-2">
               <span className="font-display rounded-full px-2 py-[1px] border-2 border-ink text-[13px]" style={{ background: level.difficulty.color, color: level.difficulty.text }}>{level.difficulty.label}</span>
               <span className="opacity-80 truncate">{theme.name}</span>
             </div>
-          </div>
+          </div></div>
           <span style={{ color: '#1B2340' }}><Coins n={profile.coins} /></span>
         </div>
 
         <div className="flex items-end justify-between mt-3">
-          <div>
+          <div className={plate}>
             <div className="text-[14px] opacity-80">Moves</div>
             <div className="h-display text-[44px] leading-none" aria-live="polite">{moves}</div>
           </div>
-          <div className="text-right">
+          <div className={`${plate} text-right`}>
             <Stars n={onTrack} size={24} />
             <div className="text-[14px] opacity-80">
               {onTrack === 3 ? `3 stars in ${three} moves or fewer` : onTrack === 2 ? `2 stars in ${two} moves or fewer` : 'Finish for 1 star'}
@@ -105,7 +123,7 @@ export default function Game({ mode, index }) {
           </div>
         </div>
 
-        <div className="flex-1 min-h-0 py-2">
+        <div ref={area} className="flex-1 min-h-0 py-2">
           <Board pieces={pieces} theme={theme} paint={paintById(profile.paint)} tilt={store.settings.tilt} hint={hint} exiting={exiting} locked={exiting} onMove={onMove} />
         </div>
 

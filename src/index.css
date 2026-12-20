@@ -95,6 +95,38 @@ input { -webkit-user-select: text; user-select: text; }
 .exit-chevrons span:nth-child(2) { animation-delay: .18s; }
 @keyframes chev { 30% { opacity: 1; } 60% { opacity: .25; } }
 
+/* ---------- animated scenery behind the board ---------- */
+.bd { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.bd-sky { position: absolute; left: 0; right: 0; top: 0; overflow: hidden; }
+.bd-fill { position: absolute; inset: 0; }
+.bd-clip { position: absolute; left: 0; right: 0; top: 0; overflow: hidden; }
+.bd-strip { position: absolute; bottom: 0; left: 50%; width: min(100%, 620px); aspect-ratio: 400 / 240; transform: translateX(-50%); transform-origin: 50% 100%; }
+/* soft panel that keeps text readable where it sits on top of the scenery */
+.plate { display: inline-block; max-width: 100%; background: rgba(255,255,255,.76); border-radius: 16px; padding: 3px 10px 5px; }
+.plate.dark { background: rgba(12,13,38,.64); }
+.bd-strip > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.bd-ground { position: absolute; left: 0; right: 0; bottom: 0; overflow: hidden; }
+.bd-waves { position: absolute; top: 0; bottom: 0; left: -120px; right: 0; background-size: 120px 60px; opacity: .7; animation: bd-waves 8s linear infinite; }
+@keyframes bd-waves { to { transform: translateX(120px); } }
+.bd-drift { animation: bd-drift var(--d, 60s) linear var(--delay, 0s) infinite; }
+@keyframes bd-drift { from { transform: translateX(var(--from, -40%)); } to { transform: translateX(var(--to, 125%)); } }
+.bd-sway { animation: bd-sway var(--d, 12s) ease-in-out infinite alternate; }
+@keyframes bd-sway { from { transform: translateX(var(--from, -6%)); } to { transform: translateX(var(--to, 6%)); } }
+.bd-spin { transform-origin: var(--ox) var(--oy); animation: bd-spin var(--d, 20s) linear infinite; }
+@keyframes bd-spin { to { transform: rotate(360deg); } }
+.bd-sweep { transform-origin: var(--ox) var(--oy); animation: bd-sweep var(--d, 6s) ease-in-out infinite alternate; }
+@keyframes bd-sweep { from { transform: rotate(var(--a0, -18deg)); } to { transform: rotate(var(--a1, 18deg)); } }
+.bd-twinkle { animation: bd-twinkle var(--d, 5s) ease-in-out var(--delay, 0s) infinite; }
+@keyframes bd-twinkle { 50% { opacity: var(--low, .2); } }
+.bd-blink { animation: bd-blink var(--d, 2s) steps(1) var(--delay, 0s) infinite; }
+@keyframes bd-blink { 50% { opacity: 0; } }
+.bd-glide { animation: bd-glide var(--d, 26s) linear var(--delay, 0s) infinite; }
+@keyframes bd-glide { 0% { transform: translate(-30%, 0); } 25% { transform: translate(8%, -5%); } 50% { transform: translate(46%, 3%); } 75% { transform: translate(84%, -4%); } 100% { transform: translate(125%, 0); } }
+.bd-shoot { opacity: 0; animation: bd-shoot var(--d, 9s) ease-in var(--delay, 0s) infinite; }
+@keyframes bd-shoot { 0%, 84% { transform: translate(0, 0); opacity: 0; } 87% { opacity: 1; } 100% { transform: translate(-48%, 46%); opacity: 0; } }
+.bd-bob { transform-box: view-box; animation: bd-bob 3.6s ease-in-out infinite; }
+@keyframes bd-bob { 50% { transform: translateY(1.5px) rotate(3deg); } }
+
 /* ---------- win screen ---------- */
 .overlay { position: fixed; inset: 0; z-index: 50; background: rgba(27,35,64,.62); display: flex; align-items: center; justify-content: center; padding: 20px; overflow: hidden; }
 .pop { animation: pop 320ms cubic-bezier(.2,1.4,.4,1) both; }
@@ -110,6 +142,7 @@ input { -webkit-user-select: text; user-select: text; }
 .toast { position: fixed; left: 50%; bottom: 110px; transform: translateX(-50%); z-index: 60; max-width: 88vw; text-align: center; animation: pop 250ms both; }
 
 @media (prefers-reduced-motion: reduce) {
-  .particle, .exit-chevrons span, .piece .lift, .ghost, .drift-a, .drift-b, .glow-pulse { animation: none !important; }
+  .particle, .exit-chevrons span, .piece .lift, .ghost, .drift-a, .drift-b, .glow-pulse, .bd * { animation: none !important; }
+  .bd-shoot { opacity: 0; }
   .pop, .star-in { animation-duration: 1ms; }
 }

@@ -9,7 +9,7 @@ const noise = (freq, rgb, gain, cut, octaves = 2, size = 220) => {
     `<svg xmlns='http://www.w3.org/2000/svg' width='${size}' height='${size}'><filter id='n' x='0' y='0' width='100%' height='100%'><feTurbulence type='fractalNoise' baseFrequency='${freq}' numOctaves='${octaves}' seed='7' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 ${r} 0 0 0 0 ${g} 0 0 0 0 ${b} ${gain} 0 0 0 ${cut}'/></filter><rect width='100%' height='100%' filter='url(#n)'/></svg>`,
   )
 }
-const tile = (w, h, body) => svgUrl(`<svg xmlns='http://www.w3.org/2000/svg' width='${w}' height='${h}' viewBox='0 0 ${w} ${h}'>${body}</svg>`)
+export const tile = (w, h, body) => svgUrl(`<svg xmlns='http://www.w3.org/2000/svg' width='${w}' height='${h}' viewBox='0 0 ${w} ${h}'>${body}</svg>`)
 
 const WAVES = tile(120, 44, `<path d='M0 12q15 -9 30 0t30 0 30 0 30 0' fill='none' stroke='#fff' stroke-opacity='.5' stroke-width='2.4' stroke-linecap='round'/><path d='M-30 34q15 -8 30 0t30 0 30 0 30 0 30 0' fill='none' stroke='#fff' stroke-opacity='.26' stroke-width='2'/>`)
 const SWELL = tile(200, 90, `<path d='M0 24q25 -14 50 0t50 0 50 0 50 0' fill='none' stroke='#0B5E8E' stroke-opacity='.35' stroke-width='7' stroke-linecap='round'/><path d='M-50 68q25 -12 50 0t50 0 50 0 50 0 50 0' fill='none' stroke='#9BE4F5' stroke-opacity='.3' stroke-width='5'/>`)
