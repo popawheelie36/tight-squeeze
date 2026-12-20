@@ -33,7 +33,7 @@ On a phone, open the site and use "Add to Home Screen" to get a full-screen app 
 | `src/game/levels.js` | Difficulty labels (Easy up to 7 moves, Medium 13, Hard 21, Very hard beyond) and the daily picker |
 | `src/game/scoring.js` | Stars, coins, crowns, streaks, hint cost, how many levels stay unlocked |
 | `src/game/themes.jsx` | The five themes, all piece artwork (built from stacked 3D parts), shop items |
-| `src/components/Surface.jsx` | The textured playing surfaces: water, asphalt, tracks, deck plates, wood |
+| `src/components/Surface.jsx` | The textured playing surfaces: water, asphalt, tracks, deck plates, dirt |
 | `src/game/store.js` | Player profiles and saving |
 | `src/components/Board.jsx` | The tilted 3D board and touch dragging |
 | `src/screens/` | Home, Levels, Game, Shop, Family, Settings, player picker |

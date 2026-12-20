@@ -255,32 +255,194 @@ function ship(W, c, hero) {
   return { parts, shadow: body }
 }
 
-// ---------- chunky wooden toy blocks ----------
-function block(W, c, hero) {
-  const body = rr(5, 9, W - 10, 82, 16)
-  const cells = Math.round(W / 100)
-  const parts = [
-    part(body, 0, 0.54, 7, (t) => shade(c.base, -0.5 + 0.24 * t + (Math.round(t * 8) % 2) * 0.035), (
+// ---------- construction machines ----------
+const STEEL = '#C3CAD8'
+const STEEL_DARK = '#59627A'
+const TIRE = '#10142a'
+// crawler tracks down both sides, with tread bars on top
+function tracks(x, w) {
+  const d = rr(x, 6, w, 21, 9) + rr(x, 73, w, 21, 9)
+  const bars = []
+  for (let k = x + 9; k < x + w - 5; k += 9) bars.push(k)
+  return part(d, 0, 0.21, 2, TIRE, (
+    <>
+      <path d={d} fill="#2A3049" />
+      {bars.map((k) => <path key={k} d={`M${k},8v17M${k},75v17`} stroke="#0B0F1F" strokeWidth="3" />)}
+    </>
+  ))
+}
+const tyres = (xs) => {
+  const d = xs.map((x) => rr(x - 21, 5, 42, 17, 7) + rr(x - 21, 78, 42, 17, 7)).join('')
+  return part(d, 0, 0.23, 2, TIRE, (
+    <>
+      <path d={d} fill="#2A3049" />
+      {xs.map((x) => [-10, 0, 10].map((o) => <path key={`${x}${o}`} d={`M${x + o},7v13M${x + o},80v13`} stroke="#0B0F1F" strokeWidth="3" />))}
+    </>
+  ))
+}
+const truckCab = (W, c) => {
+  const cab = rr(W - 94, 17, 68, 66, 13)
+  return [
+    part(cab, 0.3, 0.6, 3, (t) => (t < 0.4 ? c.dark : GLASS), (
       <>
-        <path d={body} fill={c.fill} stroke={c.dark} strokeWidth="3" />
-        <path d={rr(13, 17, W - 26, 66, 10)} fill={c.light} opacity=".4" />
-        {[26, 41, 58, 73].map((y, k) => (
-          <path key={y} d={`M18,${y}Q${W * 0.3},${y + (k % 2 ? 5 : -5)} ${W * 0.55},${y}T${W - 18},${y}`} fill="none" stroke={c.dark} strokeWidth="1.6" opacity=".28" />
-        ))}
+        <path d={cab} fill={GLASS_TOP} />
+        <path d={rr(W - 90, 22, 46, 56, 9)} fill={c.fill} stroke={c.dark} strokeWidth="2.5" />
+        <path d={`M${W - 37},29q5,21 0,42`} fill="none" stroke="#fff" strokeWidth="2.5" opacity=".55" strokeLinecap="round" />
       </>
     ), true),
+    part(oval(W - 67, 50, 7), 0.6, 0.69, 1, '#B85C00', <path d={oval(W - 67, 50, 7)} fill="#FF9F43" stroke="#B85C00" strokeWidth="2" />),
   ]
+}
+function machine(W, c, hero, variant = 0) {
+  const long = W > 200
+  // The piece to free: an excavator with its boom and bucket reaching forward.
   if (hero) {
-    parts.push(part(starPath(W / 2, 50, 25), 0.54, 0.64, 2, INK, <path d={starPath(W / 2, 50, 25)} fill="#fff" stroke={INK} strokeWidth="4" strokeLinejoin="round" />))
-  } else {
-    for (let k = 0; k < cells; k++) {
-      const cx = 50 + k * 100
-      const kind = (k + cells) % 3
-      const d = kind === 0 ? oval(cx, 50, 16) : kind === 1 ? `M${cx},31L${cx + 19},65H${cx - 19}Z` : rr(cx - 15, 35, 30, 30, 6)
-      parts.push(part(d, 0.54, 0.63, 1, c.darker, <path d={d} fill={c.light} stroke={c.dark} strokeWidth="2.5" strokeLinejoin="round" />))
+    const deck = rr(16, 21, 118, 58, 13)
+    const cab = rr(74, 24, 54, 30, 8)
+    const boom = rr(98, 57, W - 142, 16, 6)
+    const bucket = `M${W - 50},42H${W - 16}L${W - 6},50L${W - 16},58L${W - 6},66L${W - 16},74L${W - 6},82H${W - 50}Z`
+    return {
+      shadow: rr(6, 6, W - 46, 88, 12) + bucket,
+      parts: [
+        tracks(6, W - 46),
+        part(deck, 0.14, 0.46, 3, walls(c), (
+          <>
+            <path d={deck} fill={c.fill} stroke={c.dark} strokeWidth="3" />
+            <path d={rr(16, 21, 26, 58, 11)} fill={c.dark} opacity=".55" />
+            {[56, 64, 72].map((y) => <path key={y} d={`M48,${y}h22`} stroke={c.dark} strokeWidth="2.5" opacity=".55" strokeLinecap="round" />)}
+          </>
+        ), true),
+        part(cab, 0.46, 0.76, 3, (t) => (t < 0.3 ? c.dark : GLASS), (
+          <>
+            <path d={cab} fill={GLASS_TOP} />
+            <path d={rr(78, 28, 38, 22, 5)} fill={c.fill} stroke={c.dark} strokeWidth="2.5" />
+          </>
+        ), true),
+        part(boom, 0.46, 0.7, 3, c.dark, (
+          <>
+            <path d={boom} fill={c.fill} stroke={c.dark} strokeWidth="2.5" />
+            <path d={`M108,65H${W - 60}`} stroke={STEEL} strokeWidth="4" strokeLinecap="round" />
+          </>
+        )),
+        part(bucket, 0.05, 0.4, 3, STEEL_DARK, (
+          <>
+            <path d={bucket} fill={STEEL} stroke={STEEL_DARK} strokeWidth="3" strokeLinejoin="round" />
+            <path d={oval(W - 34, 62, 13, 16)} fill="#7A4E27" />
+            <circle cx={W - 38} cy="57" r="3" fill="#B58A5A" />
+          </>
+        )),
+        starBadge(48, 0.465, 16),
+      ],
     }
   }
-  return { parts, shadow: body }
+  if (long && variant) {
+    // cement mixer: striped drum on a truck
+    const drum = rr(22, 15, W - 128, 70, 35)
+    const stripes = []
+    for (let x = 44; x < W - 120; x += 30) stripes.push(x)
+    return {
+      shadow: rr(8, 12, W - 16, 76, 10),
+      parts: [
+        tyres([52, 112, W - 62]),
+        part(rr(8, 17, W - 16, 66, 8), 0.1, 0.3, 2, '#232A45', <path d={rr(8, 17, W - 16, 66, 8)} fill="#3A4366" stroke="#232A45" strokeWidth="3" />),
+        part(drum, 0.3, 0.8, 6, (t) => (Math.round(t * 7) % 2 ? '#E9EDF4' : c.dark), (
+          <>
+            <path d={drum} fill={c.fill} stroke={c.dark} strokeWidth="3" />
+            {stripes.map((x) => <path key={x} d={`M${x},18q16,32 0,64`} fill="none" stroke="#fff" strokeWidth="9" opacity=".8" />)}
+          </>
+        ), true),
+        part(oval(16, 50, 12, 16), 0.3, 0.9, 3, STEEL_DARK, <path d={oval(16, 50, 12, 16)} fill={STEEL} stroke={STEEL_DARK} strokeWidth="3" />),
+        ...truckCab(W, c),
+      ],
+    }
+  }
+  if (long) {
+    // dump truck with a heaped load
+    const bed = rr(9, 10, W - 110, 80, 8)
+    return {
+      shadow: rr(8, 10, W - 16, 80, 10),
+      parts: [
+        tyres([50, 110, W - 62]),
+        part(rr(8, 17, W - 16, 66, 8), 0.1, 0.3, 2, '#232A45', <path d={rr(8, 17, W - 16, 66, 8)} fill="#3A4366" stroke="#232A45" strokeWidth="3" />),
+        part(bed, 0.3, 0.72, 5, (t) => (t < 0.2 ? c.darker : Math.round(t * 6) % 2 ? c.dark : shade(c.base, -0.2)), (
+          <>
+            <path d={bed} fill={c.fill} stroke={c.dark} strokeWidth="3" />
+            <path d={rr(19, 20, W - 130, 60, 5)} fill={c.darker} />
+          </>
+        ), true),
+        part(oval(72, 50, 46, 25), 0.6, 0.8, 2, '#5E3B1C', (
+          <>
+            <path d={oval(72, 50, 46, 25)} fill="#8B5A2E" />
+            {[[50, 44], [70, 58], [92, 46], [80, 38]].map(([x, y]) => <circle key={x} cx={x} cy={y} r="4" fill="#B58A5A" />)}
+          </>
+        )),
+        part(oval(134, 50, 40, 23), 0.6, 0.88, 3, '#5E3B1C', (
+          <>
+            <path d={oval(134, 50, 40, 23)} fill="#9C6B3E" />
+            {[[120, 46], [140, 56], [150, 44]].map(([x, y]) => <circle key={x} cx={x} cy={y} r="4" fill="#C9A273" />)}
+          </>
+        )),
+        ...truckCab(W, c),
+      ],
+    }
+  }
+  if (variant) {
+    // road roller: a big steel drum out front
+    const drum = rr(W - 72, 11, 58, 78, 10)
+    const body = rr(10, 21, W - 88, 58, 11)
+    const canopy = rr(36, 25, 62, 50, 9)
+    return {
+      shadow: rr(8, 9, W - 20, 82, 10),
+      parts: [
+        tyres([40]),
+        part(drum, 0, 0.4, 4, (t) => (t < 0.3 ? '#3C4458' : t > 0.75 ? '#8891A6' : STEEL_DARK), (
+          <>
+            <path d={drum} fill={STEEL} stroke={STEEL_DARK} strokeWidth="3" />
+            <path d={`M${W - 58},13v74M${W - 43},13v74M${W - 28},13v74`} stroke={STEEL_DARK} strokeWidth="2.5" opacity=".45" />
+          </>
+        ), true),
+        part(rr(W - 92, 38, 26, 24, 4), 0.1, 0.3, 1, STEEL_DARK, <path d={rr(W - 92, 38, 26, 24, 4)} fill={STEEL} stroke={STEEL_DARK} strokeWidth="2.5" />),
+        part(body, 0.1, 0.44, 3, walls(c), (
+          <>
+            <path d={body} fill={c.fill} stroke={c.dark} strokeWidth="3" />
+            {[30, 40, 60, 70].map((y) => <path key={y} d={`M16,${y}h14`} stroke={c.dark} strokeWidth="2.5" opacity=".55" strokeLinecap="round" />)}
+          </>
+        ), true),
+        part(canopy, 0.44, 0.74, 3, (t) => (t < 0.3 ? c.dark : GLASS), (
+          <>
+            <path d={canopy} fill={c.fill} stroke={c.dark} strokeWidth="3" />
+            <path d={rr(43, 32, 48, 36, 5)} fill="none" stroke="#fff" strokeWidth="2" opacity=".45" />
+          </>
+        ), true),
+      ],
+    }
+  }
+  // bulldozer: tracks, cab and a wide blade
+  const body = rr(20, 23, W - 68, 54, 9)
+  const cab = rr(28, 27, 62, 46, 8)
+  const blade = `M${W - 30},7H${W - 16}Q${W - 6},50 ${W - 16},93H${W - 30}Q${W - 22},50 ${W - 30},7Z`
+  const arms = rr(W - 54, 16, 30, 9, 3) + rr(W - 54, 75, 30, 9, 3)
+  return {
+    shadow: rr(8, 6, W - 44, 88, 12) + blade,
+    parts: [
+      tracks(8, W - 46),
+      part(arms, 0.08, 0.26, 1, STEEL_DARK, <path d={arms} fill={STEEL} stroke={STEEL_DARK} strokeWidth="2" />),
+      part(blade, 0.02, 0.42, 4, STEEL_DARK, <path d={blade} fill={STEEL} stroke={STEEL_DARK} strokeWidth="3" strokeLinejoin="round" />, true),
+      part(body, 0.12, 0.42, 3, walls(c), (
+        <>
+          <path d={body} fill={c.fill} stroke={c.dark} strokeWidth="3" />
+          {[0, 1, 2, 3].map((k) => <path key={k} d={`M${W - 92 + k * 10},30v40`} stroke={c.dark} strokeWidth="2.5" opacity=".5" strokeLinecap="round" />)}
+        </>
+      ), true),
+      part(cab, 0.42, 0.72, 3, (t) => (t < 0.3 ? c.dark : GLASS), (
+        <>
+          <path d={cab} fill={GLASS_TOP} />
+          <path d={rr(33, 32, 46, 36, 6)} fill={c.fill} stroke={c.dark} strokeWidth="2.5" />
+        </>
+      ), true),
+      part(oval(W - 100, 36, 6), 0.42, 0.66, 2, INK, <path d={oval(W - 100, 36, 6)} fill={INK} />),
+    ],
+  }
 }
 
 export const THEMES = [
@@ -305,9 +467,9 @@ export const THEMES = [
     palette: ['#57B8FF', '#FF7AC8', '#2ED3A0', '#C8B6FF', '#F3F5F8', '#FF6A55', '#5EEAD4'],
   },
   {
-    id: 'toys', name: 'Toy box', hero: 'star block', exit: 'the shelf', art: block,
-    page: '#FFE9C9', text: INK, floor: '#E7C08A', frame: '#FF6A55', frameDark: '#B8402F',
-    palette: ['#3A86FF', '#2ED3A0', '#9B6BFF', '#FF7AC8', '#118AB2', '#E63946', '#8AC926'],
+    id: 'site', name: 'Construction site', hero: 'digger', exit: 'the gate', art: machine,
+    page: '#F4E4C6', text: INK, floor: '#96683C', frame: '#F2B01E', frameDark: '#A87200',
+    palette: ['#FF7A3D', '#F3F5F8', '#3A86FF', '#2ED3A0', '#E63946', '#7C8AA8', '#8AC926'],
   },
 ]
 export const themeFor = (n) => THEMES[((n % THEMES.length) + THEMES.length) % THEMES.length]
@@ -355,10 +517,10 @@ export function ArtDefs() {
 }
 
 // Work out the colors and parts for one piece.
-export function buildPiece({ theme, len, color, hero, paint }) {
+export function buildPiece({ theme, len, color, hero, paint, variant = 0 }) {
   const base = hero ? paint.stops[0] : color
   const c = { base, fill: hero ? `url(#tsq-paint-${paint.id})` : base, dark: shade(base, -0.3), darker: shade(base, -0.5), light: shade(base, 0.38) }
-  return theme.art(len * 100, c, hero)
+  return theme.art(len * 100, c, hero, variant)
 }
 export const artTransform = (len, vertical, flip) => {
   const W = len * 100
@@ -374,8 +536,8 @@ export const PartTop = ({ p }) => (
 )
 
 // Flat top-down picture of a piece (used in the shop).
-export function PieceArt({ theme, len, vertical, color, hero, paint, style, className }) {
-  const { parts } = buildPiece({ theme, len, color, hero, paint })
+export function PieceArt({ theme, len, vertical, color, hero, paint, variant, style, className }) {
+  const { parts } = buildPiece({ theme, len, color, hero, paint, variant })
   const { viewBox, tf } = artTransform(len, vertical, false)
   return (
     <svg viewBox={viewBox} className={className} style={style} aria-hidden="true">

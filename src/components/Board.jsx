@@ -1,7 +1,7 @@
 import { memo, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { SIZE, posOf, slideRange } from '../game/engine.js'
 import { PartTop, artTransform, buildPiece } from '../game/themes.jsx'
-import Surface, { FRAME_GRAIN } from './Surface.jsx'
+import Surface, { frameGrain } from './Surface.jsx'
 import { sfx } from '../game/audio.js'
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v))
@@ -14,7 +14,7 @@ const Piece = memo(function Piece({ p, index, pos, cell, theme, paint, state, ha
   const x = (vertical ? p.c : pos) * cell
   const y = (vertical ? pos : p.r) * cell
   const color = theme.palette[(index - 1) % theme.palette.length]
-  const { parts, shadow } = useMemo(() => buildPiece({ theme, len: p.len, color, hero, paint }), [theme, p.len, color, hero, paint])
+  const { parts, shadow } = useMemo(() => buildPiece({ theme, len: p.len, color, hero, paint, variant: (index >> 1) % 2 }), [theme, p.len, color, hero, paint, index])
   const { viewBox, tf } = artTransform(p.len, vertical, !hero && index % 2 === 1)
   const moving = state === 'dragging'
   const slice = (key, z, children, style) => (
@@ -138,7 +138,7 @@ export default function Board({ pieces, theme, paint, tilt = 15, hint, exiting, 
           <div
             className="tray"
             style={{
-              padding: rim, marginRight: rim, backgroundColor: theme.frame, backgroundImage: FRAME_GRAIN[theme.id], backgroundSize: `${cell * 3}px ${cell * 3}px`,
+              padding: rim, marginRight: rim, backgroundColor: theme.frame, ...frameGrain(theme, cell),
               transform: `rotateX(${tilt}deg)`,
               boxShadow: `0 ${Math.round(rim * 1.1)}px 0 ${theme.frameDark}, 0 ${rim * 2.4}px ${rim * 1.6}px rgba(0,0,0,.28)`,
             }}

@@ -1,5 +1,5 @@
 // The textured playing surface for each theme: rippling water, speckled asphalt, track ballast,
-// steel deck plates and wood grain. Textures are small generated SVG tiles, so there are no image files.
+// steel deck plates and churned dirt. Textures are small generated SVG tiles, so there are no image files.
 const svgUrl = (svg) => `url("data:image/svg+xml,${encodeURIComponent(svg)}")`
 
 // Seamless speckle / grain. rgb is "r g b" in 0..1, gain and cut shape how sparse the specks are.
@@ -27,6 +27,12 @@ const GLOWGRID = tile(100, 100, `<path d='M0 0H100M0 0V100' stroke='#7FE7FF' str
 
 const GROOVES = tile(100, 100, `<path d='M0 0H100M0 0V100' stroke='#8A5A2B' stroke-opacity='.55' stroke-width='5'/><path d='M0 3.5H100M3.5 0V100' stroke='#fff' stroke-opacity='.4' stroke-width='2'/>`)
 const KNOTS = tile(300, 300, `<g fill='none' stroke='#8A5A2B' stroke-opacity='.3' stroke-width='2'><ellipse cx='80' cy='60' rx='16' ry='7'/><ellipse cx='80' cy='60' rx='30' ry='14'/><ellipse cx='220' cy='210' rx='12' ry='6'/><ellipse cx='220' cy='210' rx='26' ry='13'/></g><path d='M0 150H300' stroke='#8A5A2B' stroke-opacity='.35' stroke-width='3'/>`)
+
+// construction site: tyre and track marks pressed into the dirt, a puddle, and spray-painted survey crosses
+const TREADS = tile(300, 300, `<g fill='none' stroke='#4A2E14' stroke-opacity='.42' stroke-width='11' stroke-dasharray='4 5'><path d='M-10 60Q120 20 310 90'/><path d='M-10 88Q120 48 310 118'/><path d='M70 -10Q110 150 40 310'/><path d='M98 -10Q138 150 68 310'/><path d='M180 310Q230 220 310 200'/></g><ellipse cx='214' cy='236' rx='40' ry='20' fill='#3E2A16' fill-opacity='.55'/><ellipse cx='214' cy='234' rx='33' ry='15' fill='#7FA9BF' fill-opacity='.75'/><path d='M192 230q18 -8 36 -2' fill='none' stroke='#fff' stroke-opacity='.6' stroke-width='2.5' stroke-linecap='round'/><g fill='#C9A273' fill-opacity='.8'><circle cx='40' cy='180' r='4'/><circle cx='150' cy='150' r='5'/><circle cx='250' cy='40' r='4'/><circle cx='130' cy='270' r='3.5'/><circle cx='20' cy='20' r='3.5'/></g><g fill='#5A3A1C' fill-opacity='.7'><circle cx='170' cy='60' r='4'/><circle cx='270' cy='150' r='4.5'/><circle cx='60' cy='250' r='4'/></g>`)
+const cross = (x, y) => `<path d='M${x - 10} ${y}H${x + 10}M${x} ${y - 10}V${y + 10}'/>`
+const SURVEY = tile(100, 100, `<g stroke='#FF6A1A' stroke-opacity='.9' stroke-width='4.5' stroke-linecap='round'>${cross(0, 0)}${cross(100, 0)}${cross(0, 100)}${cross(100, 100)}</g>`)
+const HAZARD = tile(40, 40, `<path d='M-20 20L20 -20M0 40L40 0M20 60L60 20' stroke='#1B2340' stroke-width='14'/>`)
 
 const layer = (image, size, extra) => ({ backgroundImage: image, backgroundSize: size, ...extra })
 
@@ -68,10 +74,12 @@ export default function Surface({ theme, cell }) {
     ]
   } else {
     layers = [
-      { background: 'linear-gradient(90deg, #EBC892, #E2B97F 50%, #EDCB97)' },
-      layer(noise('0.008 0.42', '0.45 0.27 0.1', 2.2, -0.85, 3, 300), big, { opacity: 0.75 }),
-      layer(KNOTS, big),
-      layer(GROOVES, c),
+      { background: 'linear-gradient(165deg, #A9794A, #8A5F35)' },
+      layer(noise(0.025, '0.2 0.11 0.04', 2.0, -0.8, 3, 300), big, { opacity: 0.7 }),
+      layer(noise(1.0, '0.16 0.09 0.03', 3.4, -1.6), `${cell * 2.3}px ${cell * 2.3}px`, { opacity: 0.7 }),
+      layer(noise(1.25, '1 0.9 0.74', 3.4, -1.85), `${cell * 2.8}px ${cell * 2.8}px`, { opacity: 0.6 }),
+      layer(TREADS, big),
+      layer(SURVEY, c),
     ]
   }
   return (
@@ -82,11 +90,14 @@ export default function Surface({ theme, cell }) {
   )
 }
 
-// Light grain for the tray's frame so it reads as wood, concrete, steel or painted wood rather than flat color.
-export const FRAME_GRAIN = {
+// Finish for the tray's frame: wood, concrete or steel grain, or hazard stripes on the construction site.
+const GRAIN = {
   harbor: noise('0.01 0.5', '0.25 0.12 0.02', 2.2, -0.8, 3, 300),
-  toys: noise('0.01 0.5', '0.4 0.05 0', 1.8, -0.75, 3, 300),
   lot: noise(1.0, '0 0 0', 2.6, -1.3),
   rail: noise(0.6, '0 0 0', 2.4, -1.1),
   space: noise(0.5, '0 0 0', 2.2, -1.0),
 }
+export const frameGrain = (theme, cell) =>
+  theme.id === 'site'
+    ? { backgroundImage: HAZARD, backgroundSize: `${Math.round(cell * 0.5)}px ${Math.round(cell * 0.5)}px` }
+    : { backgroundImage: GRAIN[theme.id], backgroundSize: `${cell * 3}px ${cell * 3}px` }
