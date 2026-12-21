@@ -1,4 +1,4 @@
-import { memo, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { SIZE, posOf, slideRange } from '../game/engine.js'
 import { PartTop, artTransform, buildPiece } from '../game/themes.jsx'
 import Surface, { frameGrain } from './Surface.jsx'
@@ -36,7 +36,7 @@ const Piece = memo(function Piece({ p, index, pos, cell, theme, paint, state, ha
       }}
       role="button" tabIndex={state === 'locked' ? -1 : 0} aria-label={label}
       data-piece={index}
-      onPointerDown={(e) => handlers.start(e, index)} onPointerMove={handlers.move} onPointerUp={handlers.end} onPointerCancel={handlers.end}
+      onPointerDown={(e) => handlers.start(e, index)}
       onKeyDown={(e) => handlers.key(e, index)}
     >
       <svg viewBox={viewBox} style={{ transform: `translate3d(${cell * 0.09}px, ${cell * 0.15}px, 0px)`, filter: `blur(${Math.max(2, cell * 0.07)}px)`, opacity: 0.38 }} aria-hidden="true">
@@ -83,18 +83,20 @@ export default function Board({ pieces, theme, paint, tilt = 15, hint, exiting, 
   // Handlers read the latest props through a ref so they stay stable and untouched pieces don't re-render mid-drag.
   const live = useRef({})
   live.current = { pieces, locked, onMove }
-  const start = useCallback((e, i) => {
-    const { pieces, locked } = live.current
-    if (locked || drag.current) return
-    const rect = floor.current.getBoundingClientRect()
-    const p = pieces[i]
-    const [min, max] = slideRange(pieces, i)
-    drag.current = {
-      i, id: e.pointerId, x: e.clientX, y: e.clientY, from: posOf(p), pos: posOf(p), min, max,
-      unit: (p.dir === 'h' ? rect.width : rect.height) / SIZE, horizontal: p.dir === 'h', lastCell: posOf(p), bumped: false,
-    }
-    e.currentTarget.setPointerCapture?.(e.pointerId)
-    setDragging({ i, pos: posOf(p) })
+  // Ends the current drag. `commit` snaps the piece to the nearest square and counts the move.
+  // Returns true if the board changed.
+  const finish = useCallback((commit) => {
+    const d = drag.current
+    if (!d) return false
+    drag.current = null
+    window.removeEventListener('pointermove', move, true)
+    window.removeEventListener('pointerup', end, true)
+    window.removeEventListener('pointercancel', end, true)
+    setDragging(null)
+    const to = Math.round(d.pos)
+    if (!commit || to === d.from) return false
+    live.current.onMove(d.i, to)
+    return true
   }, [])
   const move = useCallback((e) => {
     const d = drag.current
@@ -109,12 +111,41 @@ export default function Board({ pieces, theme, paint, tilt = 15, hint, exiting, 
     setDragging({ i: d.i, pos })
   }, [])
   const end = useCallback((e) => {
-    const d = drag.current
-    if (!d || e.pointerId !== d.id) return
-    drag.current = null
-    setDragging(null)
-    const to = Math.round(d.pos)
-    if (to !== d.from) live.current.onMove(d.i, to)
+    if (drag.current && e.pointerId === drag.current.id) finish(true)
+  }, [])
+  const start = useCallback((e, i) => {
+    if (live.current.locked) return
+    // A drag can be left hanging if the phone interrupts the touch (a notification, a system gesture, switching apps)
+    // and never reports the finger lifting. A new touch always clears it, so the board can never get stuck.
+    if (drag.current && finish(true)) return
+    const { pieces } = live.current
+    const rect = floor.current.getBoundingClientRect()
+    const p = pieces[i]
+    const [min, max] = slideRange(pieces, i)
+    drag.current = {
+      i, id: e.pointerId, x: e.clientX, y: e.clientY, from: posOf(p), pos: posOf(p), min, max,
+      unit: (p.dir === 'h' ? rect.width : rect.height) / SIZE, horizontal: p.dir === 'h', lastCell: posOf(p), bumped: false,
+    }
+    // Follow the finger from the window, so the drag still ends properly if the touch leaves the piece.
+    window.addEventListener('pointermove', move, true)
+    window.addEventListener('pointerup', end, true)
+    window.addEventListener('pointercancel', end, true)
+    try { e.currentTarget.setPointerCapture?.(e.pointerId) } catch { /* not essential */ }
+    setDragging({ i, pos: posOf(p) })
+  }, [])
+  // Also drop the piece in place whenever the game loses the screen or focus mid-drag.
+  useEffect(() => {
+    const release = () => finish(true)
+    const hidden = () => { if (document.hidden) finish(true) }
+    window.addEventListener('blur', release)
+    window.addEventListener('pagehide', release)
+    document.addEventListener('visibilitychange', hidden)
+    return () => {
+      window.removeEventListener('blur', release)
+      window.removeEventListener('pagehide', release)
+      document.removeEventListener('visibilitychange', hidden)
+      finish(false)
+    }
   }, [])
   const key = useCallback((e, i) => {
     const { pieces, locked, onMove } = live.current
@@ -128,7 +159,7 @@ export default function Board({ pieces, theme, paint, tilt = 15, hint, exiting, 
     if (to < min || to > max) sfx.bump()
     else onMove(i, to)
   }, [])
-  const handlers = useRef({ start, move, end, key }).current
+  const handlers = useRef({ start, key }).current
 
   const hintPiece = hint && pieces[hint.i]
   return (

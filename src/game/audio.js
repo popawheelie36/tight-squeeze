@@ -8,7 +8,7 @@ function tone(freq, dur, type = 'triangle', gain = 0.07, delay = 0) {
   if (!on) return
   try {
     ctx = ctx || new (window.AudioContext || window.webkitAudioContext)()
-    if (ctx.state === 'suspended') ctx.resume()
+    if (ctx.state !== 'running') ctx.resume().catch(() => {}) // phones pause audio for calls and notifications
     const t = ctx.currentTime + delay
     const o = ctx.createOscillator()
     const g = ctx.createGain()
