@@ -14,6 +14,11 @@
 }
 
 html, body, #root { height: 100%; }
+html { overscroll-behavior: none; }
+/* While a level is on screen nothing may scroll, bounce or pan: every swipe belongs to the puzzle. */
+html.game-lock, html.game-lock body { overflow: hidden; overscroll-behavior: none; }
+html.game-lock body { position: fixed; inset: 0; width: 100%; }
+.game-root { touch-action: none; }
 body {
   margin: 0;
   background: var(--color-sun);

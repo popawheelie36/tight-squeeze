@@ -35,6 +35,19 @@ export default function Game({ mode, index }) {
     ro.observe(area.current)
     return () => ro.disconnect()
   }, [])
+  // Lock the page while a level is showing. Phones decide whether a swipe scrolls the page from where they think
+  // the finger landed, and on a board tilted in 3D they can get that wrong (more so near the edges), so marking
+  // only the pieces as "don't scroll" is not enough. Here the whole screen refuses to scroll or bounce.
+  useEffect(() => {
+    const el = root.current
+    const stop = (e) => { if (e.cancelable) e.preventDefault() }
+    el.addEventListener('touchmove', stop, { passive: false })
+    document.documentElement.classList.add('game-lock')
+    return () => {
+      el.removeEventListener('touchmove', stop)
+      document.documentElement.classList.remove('game-lock')
+    }
+  }, [])
   const latest = useRef(profile)
   latest.current = profile
   const moves = history.length
@@ -96,7 +109,7 @@ export default function Game({ mode, index }) {
   const bent = level.pieces.some((p) => p.shape !== 'I')
 
   return (
-    <div ref={root} className="relative overflow-hidden" style={{ background: theme.page, color: theme.text }}>
+    <div ref={root} className="game-root relative overflow-hidden" style={{ background: theme.page, color: theme.text }}>
       <Backdrop theme={theme} horizon={horizon} />
       <div className="screen !h-dvh relative z-10">
         <div className="flex items-center gap-3">
