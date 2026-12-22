@@ -299,8 +299,8 @@ function machine(W, c, hero, variant = 0) {
   if (hero) {
     const deck = rr(16, 21, 118, 58, 13)
     const cab = rr(74, 24, 54, 30, 8)
-    const boom = rr(98, 57, W - 142, 16, 6)
-    const bucket = `M${W - 50},42H${W - 16}L${W - 6},50L${W - 16},58L${W - 6},66L${W - 16},74L${W - 6},82H${W - 50}Z`
+    const boom = rr(98, 57, W - 116, 16, 6)
+    const bucket = `M${W - 7},42H${W - 38}L${W - 49},48.7L${W - 38},55.3L${W - 49},62L${W - 38},68.7L${W - 49},75.3L${W - 38},82H${W - 7}Z`
     return {
       shadow: rr(6, 6, W - 46, 88, 12) + bucket,
       parts: [
@@ -321,14 +321,16 @@ function machine(W, c, hero, variant = 0) {
         part(boom, 0.46, 0.7, 3, c.dark, (
           <>
             <path d={boom} fill={c.fill} stroke={c.dark} strokeWidth="2.5" />
-            <path d={`M108,65H${W - 60}`} stroke={STEEL} strokeWidth="4" strokeLinecap="round" />
+            <path d={`M108,65H${W - 62}`} stroke={STEEL} strokeWidth="4" strokeLinecap="round" />
+            <circle cx={W - 27} cy="65" r="4.5" fill="#232A45" />
           </>
         )),
         part(bucket, 0.05, 0.4, 3, STEEL_DARK, (
           <>
             <path d={bucket} fill={STEEL} stroke={STEEL_DARK} strokeWidth="3" strokeLinejoin="round" />
-            <path d={oval(W - 34, 62, 13, 16)} fill="#7A4E27" />
-            <circle cx={W - 38} cy="57" r="3" fill="#B58A5A" />
+            <path d={`M${W - 12},46V78`} stroke={STEEL_DARK} strokeWidth="3" opacity=".5" />
+            <path d={oval(W - 26, 54, 9, 8)} fill="#7A4E27" />
+            <circle cx={W - 28} cy="52" r="2.6" fill="#B58A5A" />
           </>
         )),
         starBadge(48, 0.465, 16),
@@ -617,158 +619,171 @@ function sideDigger(W, c, hero, variant, both) {
 // -- what sticks out the side. Drawn in a 100 x 100 square whose top edge (y = 0) touches the vehicle;
 //    negative y reaches back over the vehicle so the two are solidly joined. x runs along the vehicle, front at +x. --
 const ring = (cx, cy, r, n) => Array.from({ length: n }, (_, i) => [cx + r * Math.cos((i / n) * 2 * Math.PI), cy + r * Math.sin((i / n) * 2 * Math.PI)])
-const cubic = (p, t) => [0, 1].map((k) => (1 - t) ** 3 * p[0][k] + 3 * (1 - t) ** 2 * t * p[1][k] + 3 * (1 - t) * t * t * p[2][k] + t ** 3 * p[3][k])
-// The net hangs straight off the hull and bellies out; its rim is strung with floats.
-export const NET = 'M12,-12H88C104,34 96,98 50,98C4,98 -4,34 12,-12Z'
-const NET_FLOATS = [
-  ...[0, 0.2, 0.4, 0.6, 0.8].map((t) => cubic([[88, -12], [104, 34], [96, 98], [50, 98]], t)),
-  ...[0, 0.2, 0.4, 0.6, 0.8, 1].map((t) => cubic([[50, 98], [4, 98], [-4, 34], [12, -12]], t)),
-]
-const NET_MESH = (() => { let d = ''; for (let k = -120; k <= 220; k += 11) d += `M${k},-14l116,116M${k},-14l-116,116`; return d })()
-function fishingNet(c) {
-  const spar = rr(45, -54, 10, 112, 4)
-  const fish = (x, y, a) => <g key={`${x}${y}`} transform={`translate(${x},${y}) rotate(${a})`}><path d="M-10,0Q0,-7 9,0Q0,7 -10,0ZM-10,0l-7,-6v12z" fill="#DCE6F2" stroke="#6F7C96" strokeWidth="1.3" /></g>
+// These only need to reach part-way into the side square: anything in that square blocks it all the same.
+
+// A rowing boat tied alongside, with someone fishing from it.
+function tender(c) {
+  const hull = 'M10,8Q10,-2 20,-2H62Q88,2 95,20Q88,38 62,42H20Q10,42 10,32Z'
+  const inside = 'M17,10Q17,5 23,5H60Q80,8 86,20Q80,32 60,35H23Q17,35 17,30Z'
+  const fenders = oval(26, -9, 5, 6.5) + oval(72, -9, 5, 6.5)
   return [
-    part(NET, 0.03, 0.03, 0, null, (
+    part(oval(70, 74, 12), 0.02, 0.02, 0, null, (
       <>
-        <path d={NET} fill="#E9F9FC" opacity=".6" />
-        <g clipPath="url(#tsq-net)"><path d={NET_MESH} stroke="#fff" strokeWidth="1.8" opacity=".95" /></g>
-        {fish(34, 40, 25)}{fish(64, 62, -150)}{fish(62, 28, 80)}{fish(38, 74, -25)}{fish(52, 50, 190)}
-        <path d={NET} fill="none" stroke="#fff" strokeWidth="2.5" />
+        <circle cx="70" cy="74" r="11" fill="none" stroke="#fff" strokeWidth="1.8" opacity=".75" />
+        <circle cx="70" cy="74" r="6" fill="none" stroke="#fff" strokeWidth="1.8" opacity=".9" />
+        <circle cx="70" cy="74" r="3.2" fill="#FF4D4D" stroke="#fff" strokeWidth="1.5" />
       </>
     )),
-    part(NET_FLOATS.map(([x, y]) => oval(x, y, 5.5)).join(''), 0.03, 0.14, 1, '#24325A', <>{NET_FLOATS.map(([x, y], i) => <circle key={i} cx={x} cy={y} r="5.5" fill={i % 2 ? '#fff' : c.base} stroke="#24325A" strokeWidth="1.8" />)}</>),
-    part(oval(50, -50, 7), 0.33, 0.52, 1, '#5A3D25', <circle cx="50" cy="-50" r="7" fill="#5A3D25" />),
-    part(spar, 0.52, 0.59, 1, '#5A3D25', (
+    part(fenders, 0.08, 0.24, 1, '#B4460E', <path d={fenders} fill="#FF8A3D" stroke="#B4460E" strokeWidth="2" />),
+    part(hull, 0, 0.24, 2, (t) => (t < 0.45 ? c.darker : c.dark), (
       <>
-        <path d="M50,56L16,34M50,56L84,34M50,56V92" stroke="#F4EAD8" strokeWidth="2.2" />
-        <path d={spar} fill="#B07A45" stroke="#5A3D25" strokeWidth="2.5" />
-        <rect x="43" y="50" width="14" height="10" rx="3" fill="#5A3D25" />
+        <path d={hull} fill={c.fill} stroke={c.dark} strokeWidth="3" />
+        <path d={inside} fill="#E8C48C" stroke="#B98B50" strokeWidth="2" />
+        <path d="M24,14H74M24,20H82M24,26H74" stroke="#B98B50" strokeWidth="1.4" opacity=".6" />
+        <path d={rr(30, 6, 8, 28, 2)} fill="#C79A5B" stroke="#8A5A2B" strokeWidth="1.5" />
+        <path d={rr(62, 8, 8, 24, 2)} fill="#C79A5B" stroke="#8A5A2B" strokeWidth="1.5" />
+      </>
+    ), true),
+    // mooring lines, the rod and its line (the float bobs in the water further out)
+    part('M18,-20h8v22h-8zM74,-20h8v22h-8z', 0.3, 0.3, 0, null, (
+      <>
+        <path d="M22,-22L18,4M78,-22L86,8" stroke="#F4EAD8" strokeWidth="2.6" strokeLinecap="round" />
+        <path d="M50,22L64,56" stroke="#5A3D25" strokeWidth="3.4" strokeLinecap="round" />
+        <path d="M64,56L70,72" stroke="#fff" strokeWidth="1.3" />
+      </>
+    )),
+    part(oval(47, 20, 10.5), 0.24, 0.42, 1, '#B98300', (
+      <>
+        <path d={oval(47, 20, 10.5)} fill="#F5D76E" stroke="#B98300" strokeWidth="2.2" />
+        <circle cx="47" cy="20" r="5" fill="#F9E69A" stroke={c.base} strokeWidth="2.5" />
       </>
     )),
   ]
 }
 function sidecar(c) {
-  const tub = 'M16,6H58Q92,6 96,36Q92,66 58,66H16Q5,66 5,36Q5,6 16,6Z'
-  const wheel = rr(30, 74, 46, 19, 8)
-  const guard = rr(25, 69, 56, 16, 8)
-  const plate = rr(20, -32, 58, 52, 6)
+  const tub = 'M18,-16H60Q90,-16 94,10Q90,36 60,36H18Q8,36 8,10Q8,-16 18,-16Z'
+  const wheel = rr(30, 39, 44, 18, 8)
+  const guard = rr(25, 35, 54, 14, 7)
+  const plate = rr(24, -32, 52, 30, 5)
   return [
     part(wheel, 0, 0.28, 1, TIRE, <path d={wheel} fill="#2A3049" />),
-    part(plate, 0.1, 0.17, 1, '#232A45', <><path d={plate} fill="#3A4366" stroke="#232A45" strokeWidth="2.5" /><path d="M30,-26V14M49,-26V14M68,-26V14" stroke="#232A45" strokeWidth="2" opacity=".7" /></>),
+    part(plate, 0.1, 0.17, 1, '#232A45', <path d={plate} fill="#3A4366" stroke="#232A45" strokeWidth="2.5" />),
     part(guard, 0.28, 0.34, 1, c.dark, <path d={guard} fill={c.fill} stroke={c.dark} strokeWidth="2.5" />),
     part(tub, 0.08, 0.4, 2, walls(c), (
       <>
         <path d={tub} fill={c.fill} stroke={c.dark} strokeWidth="3" />
-        <path d="M18,13H57Q84,14 89,36Q84,58 57,59H18Q12,59 12,36Q12,13 18,13Z" fill="none" stroke={c.light} strokeWidth="2.5" opacity=".8" />
-        <path d={rr(20, 20, 46, 32, 14)} fill="#2A2F45" />
-        <path d="M70,20q11,16 0,32" fill="none" stroke={GLASS_TOP} strokeWidth="6" strokeLinecap="round" />
-        <circle cx="89" cy="36" r="4" fill="#FFF3B0" stroke={c.dark} strokeWidth="1.5" />
+        <path d="M20,-9H59Q82,-8 87,10Q82,28 59,29H20Q15,29 15,10Q15,-9 20,-9Z" fill="none" stroke={c.light} strokeWidth="2.5" opacity=".8" />
+        <path d={rr(21, -5, 46, 30, 13)} fill="#2A2F45" />
+        <path d="M71,-4q11,14 0,28" fill="none" stroke={GLASS_TOP} strokeWidth="6" strokeLinecap="round" />
+        <circle cx="88" cy="10" r="4" fill="#FFF3B0" stroke={c.dark} strokeWidth="1.5" />
       </>
     ), true),
-    part(oval(42, 36, 12), 0.4, 0.58, 1, '#8791A8', (
+    part(oval(43, 10, 12), 0.4, 0.58, 1, '#8791A8', (
       <>
-        <path d={oval(42, 36, 12)} fill="#F3F5F8" stroke="#8791A8" strokeWidth="2.5" />
-        <path d="M33,36h13" stroke="#8791A8" strokeWidth="3.5" strokeLinecap="round" opacity=".7" />
-        <path d="M50,29q5,7 0,14" fill="none" stroke={GLASS} strokeWidth="5" strokeLinecap="round" />
+        <path d={oval(43, 10, 12)} fill="#F3F5F8" stroke="#8791A8" strokeWidth="2.5" />
+        <path d="M34,10h13" stroke="#8791A8" strokeWidth="3.5" strokeLinecap="round" opacity=".7" />
+        <path d="M51,3q5,7 0,14" fill="none" stroke={GLASS} strokeWidth="5" strokeLinecap="round" />
       </>
     )),
   ]
 }
+// A gutter brush poking out from under the corner of the sweeper, with a splash of water around it.
 function sprayBrush(c) {
-  const brush = oval(50, 26, 31)
-  const spokes = ring(50, 26, 28, 16)
-  const arm = 'M34,-22H66L60,26H40Z'
-  const puddle = 'M20,50C0,66 4,100 30,97C44,102 58,102 70,97C98,100 100,66 80,50C66,40 34,40 20,50Z'
+  const brush = oval(50, 14, 28)
+  const spokes = ring(50, 14, 25, 16)
+  const arm = 'M36,-22H64L59,14H41Z'
+  const puddle = 'M16,22C0,36 6,64 30,62C44,67 56,67 70,62C94,64 100,36 84,22C70,14 30,14 16,22Z'
   return [
-    part(puddle, 0.022, 0.022, 0, null, (
+    part(puddle, 0.018, 0.018, 0, null, (
       <>
         <path d={puddle} fill="#7FD6F0" opacity=".72" />
-        <path d="M28,58C16,70 18,88 34,88C46,92 56,92 66,88C84,88 84,70 72,58C62,52 38,52 28,58Z" fill="#C9F1FB" opacity=".7" />
-        {[[26, 76], [50, 84], [74, 76], [40, 66], [62, 68], [50, 96], [14, 62], [88, 62]].map(([x, y]) => <circle key={`${x}${y}`} cx={x} cy={y} r="3" fill="#fff" />)}
+        <path d="M24,28C12,38 16,56 32,54C44,58 56,58 68,54C84,56 88,38 76,28C66,22 34,22 24,28Z" fill="#C9F1FB" opacity=".65" />
+        {[[12, 40], [24, 56], [50, 62], [76, 56], [88, 40], [38, 50], [62, 50]].map(([x, y]) => <circle key={`${x}${y}`} cx={x} cy={y} r="2.8" fill="#fff" />)}
       </>
     )),
     part(brush, 0.02, 0.16, 1, '#2A3049', (
       <>
         <path d={brush} fill="#59627A" stroke="#2A3049" strokeWidth="3" />
-        {spokes.map(([x, y], i) => <path key={i} d={`M50,26L${x},${y}`} stroke="#C3CAD8" strokeWidth="3.5" strokeLinecap="round" />)}
-        <circle cx="50" cy="26" r="10" fill={c.base} stroke={c.dark} strokeWidth="2.5" />
+        {spokes.map(([x, y], i) => <path key={i} d={`M50,14L${x},${y}`} stroke="#C3CAD8" strokeWidth="3.5" strokeLinecap="round" />)}
+        <circle cx="50" cy="14" r="9" fill={c.base} stroke={c.dark} strokeWidth="2.5" />
       </>
     )),
-    part('M20,10h60v70h-60z', 0.17, 0.17, 0, null, <path d="M38,2L18,72M50,4V84M62,2L82,72" fill="none" stroke="#E9FAFF" strokeWidth="4" strokeLinecap="round" strokeDasharray="3 9" />),
-    part(arm, 0.18, 0.25, 1, STEEL_DARK, <><path d={arm} fill={STEEL} stroke={STEEL_DARK} strokeWidth="2.5" strokeLinejoin="round" /><circle cx="50" cy="20" r="5" fill={STEEL_DARK} /></>),
+    part(arm, 0.18, 0.25, 1, STEEL_DARK, <><path d={arm} fill={STEEL} stroke={STEEL_DARK} strokeWidth="2.5" strokeLinejoin="round" /><circle cx="50" cy="8" r="4.5" fill={STEEL_DARK} /></>),
   ]
 }
+// The crane's boom swung out over a crate it has just set down beside the track.
 function craneLoad(c) {
-  const crate = rr(15, 32, 70, 62, 6)
-  const boom = rr(38, -56, 24, 118, 6)
+  const crate = rr(18, 2, 64, 54, 6)
+  const boom = rr(38, -56, 24, 96, 6)
   const lattice = []
-  for (let y = -50; y < 44; y += 16) lattice.push(`M41,${y}L59,${y + 16}M59,${y}L41,${y + 16}`)
+  for (let y = -50; y < 20; y += 16) lattice.push(`M41,${y}L59,${y + 16}M59,${y}L41,${y + 16}`)
   return [
     part(crate, 0, 0.36, 2, '#7C4F26', (
       <>
         <path d={crate} fill="#CF9453" stroke="#8A5A2B" strokeWidth="3" />
-        <path d="M24,40l52,46m0,-46l-52,46" stroke="#8A5A2B" strokeWidth="3" opacity=".5" />
-        <path d="M15,74H85" stroke={c.base} strokeWidth="10" />
-        <path d="M15,69H85M15,79H85" stroke={c.dark} strokeWidth="1.5" />
+        <path d="M26,10l48,38m0,-38l-48,38" stroke="#8A5A2B" strokeWidth="3" opacity=".5" />
+        <path d="M18,44H82" stroke={c.base} strokeWidth="9" />
+        <path d="M18,39.5H82M18,48.5H82" stroke={c.dark} strokeWidth="1.5" />
       </>
     )),
-    part(oval(50, 54, 7), 0.36, 0.62, 1, '#232A45', <circle cx="50" cy="54" r="7" fill="#232A45" />),
+    part(oval(50, 30, 7), 0.36, 0.62, 1, '#232A45', <circle cx="50" cy="30" r="7" fill="#232A45" />),
     part(boom, 0.62, 0.7, 1, c.darker, (
       <>
         <path d={boom} fill={c.base} stroke={c.dark} strokeWidth="3" />
         <path d={lattice.join('')} stroke={c.dark} strokeWidth="2.5" opacity=".75" />
-        <path d={rr(40, 46, 20, 14, 4)} fill="#3A4366" stroke="#232A45" strokeWidth="2" />
+        <path d={rr(40, 22, 20, 14, 4)} fill="#3A4366" stroke="#232A45" strokeWidth="2" />
       </>
     )),
   ]
 }
+// A space squid clamped onto the hull: arms fanned over the ship, body trailing behind, eyes fixed on it.
 function alien() {
-  const body = 'M50,22C78,22 91,44 87,66C84,84 67,97 50,97C33,97 16,84 13,66C9,44 22,22 50,22Z'
-  const eyes = oval(35, 52, 10, 11) + oval(65, 52, 10, 11) + oval(50, 38, 8, 9)
-  const arms = 'M32,42Q16,6 36,-32M50,34Q60,2 50,-38M68,42Q84,8 64,-30'
+  const body = 'M50,62C40,58 27,46 26,26C26,8 38,0 50,0C62,0 74,8 74,26C73,46 60,58 50,62ZM31,40L14,52L33,53ZM69,40L86,52L67,53Z'
+  const eyes = oval(39, 15, 8.5, 9.5) + oval(61, 15, 8.5, 9.5)
+  const arms = 'M34,10Q18,-10 20,-34M41,6Q32,-18 37,-44M50,4Q52,-22 50,-48M59,6Q68,-18 63,-44M66,10Q82,-10 80,-34'
   return [
-    part(oval(50, 60, 44, 42), 0.012, 0.012, 0, null, <path d={oval(50, 60, 44, 42)} fill="#8CFF6A" opacity=".22" />),
-    part(body, 0.12, 0.46, 3, '#35892A', (
+    part(oval(50, 30, 40, 36), 0.012, 0.012, 0, null, <path d={oval(50, 30, 40, 36)} fill="#8CFF6A" opacity=".26" />),
+    part(body, 0.14, 0.46, 3, '#35892A', (
       <>
-        <path d={body} fill="#7BE05A" stroke="#2F7A20" strokeWidth="3" />
-        {[[28, 78, 6], [72, 80, 7], [50, 88, 5], [21, 62, 4], [80, 62, 4]].map(([x, y, r]) => <circle key={x} cx={x} cy={y} r={r} fill="#4FB83A" />)}
-        <path d="M39,70q11,9 22,0" fill="none" stroke="#2F7A20" strokeWidth="3.5" strokeLinecap="round" />
+        <path d={body} fill="#7BE05A" stroke="#2F7A20" strokeWidth="3" strokeLinejoin="round" />
+        <path d="M50,56C43,52 34,42 33,28" fill="none" stroke="#C9FFB8" strokeWidth="4" strokeLinecap="round" opacity=".7" />
+        {[[58, 38, 4.5], [47, 46, 3.5], [62, 27, 3], [44, 33, 3]].map(([x, y, r]) => <circle key={`${x}${y}`} cx={x} cy={y} r={r} fill="#4FB83A" />)}
       </>
     )),
-    part(eyes, 0.46, 0.55, 1, '#2F7A20', (
+    part(eyes, 0.46, 0.54, 1, '#2F7A20', (
       <>
-        <path d={eyes} fill="#fff" stroke="#2F7A20" strokeWidth="2.5" />
-        <circle cx="35" cy="48" r="4.5" fill={INK} /><circle cx="65" cy="48" r="4.5" fill={INK} /><circle cx="50" cy="35" r="3.6" fill={INK} />
+        <path d={eyes} fill="#FFF6C9" stroke="#2F7A20" strokeWidth="2.5" />
+        <ellipse cx="39" cy="13" rx="2.6" ry="6" fill={INK} /><ellipse cx="61" cy="13" rx="2.6" ry="6" fill={INK} />
       </>
     )),
     part(arms, 0.47, 0.47, 0, null, (
       <>
-        <path d={arms} fill="none" stroke="#2F7A20" strokeWidth="16" strokeLinecap="round" />
-        <path d={arms} fill="none" stroke="#7BE05A" strokeWidth="10.5" strokeLinecap="round" />
-        {[[24, 14], [29, -10], [56, 6], [53, -18], [78, 14], [73, -8]].map(([x, y]) => <circle key={`${x}${y}`} cx={x} cy={y} r="3" fill="#C9FFB8" />)}
+        <path d={arms} fill="none" stroke="#2F7A20" strokeWidth="14" strokeLinecap="round" />
+        <path d={arms} fill="none" stroke="#7BE05A" strokeWidth="9" strokeLinecap="round" />
+        {[[24, -12], [20, -30], [36, -18], [37, -38], [51, -22], [50, -42], [65, -18], [63, -38], [76, -12], [80, -30]].map(([x, y]) => <circle key={`${x}${y}`} cx={x} cy={y} r="2.6" fill="#C9FFB8" />)}
       </>
     )),
   ]
 }
+// The excavator's arm swung out sideways. The bucket curls back toward the machine, teeth first.
 function diggerArm(c) {
-  const bucket = 'M22,58H78L84,97L71,90L61,99L50,90L39,99L29,90L16,97Z'
-  const boom = 'M39,-52H61L58,18L56,66H44L42,18Z'
+  const bucket = 'M21,56H79L84,22L71,30L61,19L50,30L39,19L29,30L16,22Z'
+  const boom = 'M39,-52H61L58,8L56,52H44L42,8Z'
   return [
     part(bucket, 0, 0.36, 2, STEEL_DARK, (
       <>
         <path d={bucket} fill={STEEL} stroke={STEEL_DARK} strokeWidth="3" strokeLinejoin="round" />
-        <path d="M28,64H72" stroke={STEEL_DARK} strokeWidth="3" opacity=".5" />
-        <path d={oval(50, 76, 19, 9)} fill="#7A4E27" /><circle cx="44" cy="74" r="3" fill="#B58A5A" /><circle cx="57" cy="78" r="3" fill="#B58A5A" />
+        <path d="M27,50H73" stroke={STEEL_DARK} strokeWidth="3" opacity=".5" />
+        <path d={oval(50, 40, 20, 8)} fill="#7A4E27" /><circle cx="43" cy="39" r="3" fill="#B58A5A" /><circle cx="57" cy="41" r="3" fill="#B58A5A" />
       </>
     )),
-    part(oval(50, 62, 8), 0.36, 0.5, 1, '#232A45', <circle cx="50" cy="62" r="8" fill="#232A45" />),
+    part(oval(50, 49, 8), 0.36, 0.5, 1, '#232A45', <circle cx="50" cy="49" r="8" fill="#232A45" />),
     part(boom, 0.5, 0.62, 2, c.darker, (
       <>
         <path d={boom} fill={c.base} stroke={c.dark} strokeWidth="3" strokeLinejoin="round" />
-        <path d="M50,-38V12" stroke={STEEL} strokeWidth="6" strokeLinecap="round" />
-        <path d="M50,-38V-12" stroke={STEEL_DARK} strokeWidth="9" strokeLinecap="round" />
-        <circle cx="50" cy="-46" r="6" fill="#232A45" /><circle cx="50" cy="18" r="6" fill="#232A45" /><circle cx="50" cy="60" r="5" fill="#232A45" />
+        <path d="M50,-38V4" stroke={STEEL} strokeWidth="6" strokeLinecap="round" />
+        <path d="M50,-38V-14" stroke={STEEL_DARK} strokeWidth="9" strokeLinecap="round" />
+        <circle cx="50" cy="-46" r="6" fill="#232A45" /><circle cx="50" cy="9" r="6" fill="#232A45" /><circle cx="50" cy="47" r="5" fill="#232A45" />
       </>
     ), true),
   ]
@@ -777,11 +792,11 @@ function diggerArm(c) {
 // Which vehicle and which attachment each theme uses, whether the attachment goes by the front or the back,
 // and the shadow it casts (nets and spray lie flat, so they cast none).
 const BENT = {
-  harbor: () => ({ vehicle: boat, extra: fishingNet, at: 'back', cast: null }),
-  lot: (len) => (len === 2 ? { vehicle: motorbike, extra: sidecar, at: 'back', cast: rr(5, 6, 91, 80, 22) } : { vehicle: sweeper, extra: sprayBrush, at: 'front', cast: oval(50, 26, 31) }),
-  rail: () => ({ vehicle: craneCar, extra: craneLoad, at: 'back', cast: rr(15, 32, 70, 62, 6) }),
-  space: () => ({ vehicle: ship, extra: alien, at: 'back', cast: oval(50, 60, 36) }),
-  site: () => ({ vehicle: sideDigger, extra: diggerArm, at: 'back', cast: 'M22,58H78L84,97H16Z' }),
+  harbor: () => ({ vehicle: boat, extra: tender, at: 'back', cast: 'M10,8Q10,-2 20,-2H62Q88,2 95,20Q88,38 62,42H20Q10,42 10,32Z' }),
+  lot: (len) => (len === 2 ? { vehicle: motorbike, extra: sidecar, at: 'back', cast: rr(8, -16, 86, 70, 20) } : { vehicle: sweeper, extra: sprayBrush, at: 'front', cast: oval(50, 14, 28) }),
+  rail: () => ({ vehicle: craneCar, extra: craneLoad, at: 'back', cast: rr(18, 2, 64, 54, 6) }),
+  space: () => ({ vehicle: ship, extra: alien, at: 'back', cast: oval(50, 28, 26, 32) }),
+  site: () => ({ vehicle: sideDigger, extra: diggerArm, at: 'back', cast: 'M21,56H79L84,22H16Z' }),
 }
 export function buildBent({ theme, piece, color, variant }) {
   const c = { base: color, fill: color, dark: shade(color, -0.3), darker: shade(color, -0.5), light: shade(color, 0.38) }
@@ -882,7 +897,6 @@ export function ArtDefs() {
           <stop offset=".5" stopColor="#fff" stopOpacity=".04" />
           <stop offset="1" stopColor="#000" stopOpacity=".22" />
         </linearGradient>
-        <clipPath id="tsq-net"><path d={NET} /></clipPath>
         {PAINTS.map((p) => (
           <linearGradient key={p.id} id={`tsq-paint-${p.id}`} x1="0" y1="0" x2="1" y2="0.6">
             {p.stops.map((s, i) => <stop key={i} offset={p.stops.length > 1 ? i / (p.stops.length - 1) : 0} stopColor={s} />)}
