@@ -90,7 +90,8 @@ function car(W, c, hero) {
     )
     if (hero) parts.push(starBadge(W * 0.24 + 17 + (W * 0.48 - 31) / 2, 0.605, 17))
   }
-  return { parts, shadow: body + wheels }
+  // rough real-world proportions: a car is clearly smaller than a truck
+  return { parts, shadow: body + wheels, fit: long ? { sx: 1, sy: 1.14, sz: 1.18 } : { sx: 0.88, sy: 0.86, sz: 0.9 } }
 }
 
 // ---------- boats ----------
@@ -462,6 +463,7 @@ function motorbike(W, c) {
   const JACKET = '#2A2F45'
   return {
     shadow: rr(8, 26, W - 16, 48, 16),
+    fit: { sx: 0.76, sy: 0.76, sz: 0.82 },
     parts: [
       part(wheels, 0, 0.3, 2, TIRE, (
         <>
@@ -516,6 +518,7 @@ function sweeper(W, c) {
   const cab = rr(W - 102, 18, 76, 64, 14)
   return {
     shadow: body + wheels,
+    fit: { sx: 1, sy: 1.12, sz: 1.12 },
     parts: [
       part(wheels, 0, 0.2, 2, TIRE, <path d={wheels} fill="#2A3049" />),
       part(body, 0.08, 0.32, 3, walls(c), (
@@ -792,10 +795,17 @@ function diggerArm(c) {
 // and the shadow it casts (nets and spray lie flat, so they cast none).
 const BENT = {
   harbor: () => ({ vehicle: boat, extra: tender, at: 'back', cast: 'M10,8Q10,-2 20,-2H62Q88,2 95,20Q88,38 62,42H20Q10,42 10,32Z' }),
-  lot: (len) => (len === 2 ? { vehicle: motorbike, extra: sidecar, at: 'back', cast: rr(8, -16, 86, 70, 20) } : { vehicle: sweeper, extra: sprayBrush, at: 'front', cast: oval(50, 14, 28) }),
+  lot: (len) => (len === 2 ? { vehicle: motorbike, extra: sidecar, at: 'back', cast: rr(8, -16, 86, 70, 20), size: 0.8 } : { vehicle: sweeper, extra: sprayBrush, at: 'front', cast: oval(50, 14, 28) }),
   rail: () => ({ vehicle: timberCar, extra: logs, at: 'back', cast: rr(17, -8, 66, 64, 9) }),
   space: () => ({ vehicle: ship, extra: alien, at: 'back', cast: oval(50, 28, 26, 32) }),
   site: () => ({ vehicle: sideDigger, extra: diggerArm, at: 'back', cast: 'M21,56H79L84,22H16Z' }),
+}
+// Resize a vehicle about its own middle (W x 100 box) and scale its height to match.
+function fitted(v, W) {
+  if (!v.fit) return { ...v, inner: undefined }
+  const { sx, sy, sz } = v.fit
+  const inner = `translate(${W / 2},50) scale(${sx},${sy}) translate(${-W / 2},-50)`
+  return { ...v, inner, parts: v.parts.map((p) => ({ ...p, inner, z0: p.z0 * sz, z1: p.z1 * sz })) }
 }
 export function buildBent({ theme, piece, color, variant }) {
   const c = { base: color, fill: color, dark: shade(color, -0.3), darker: shade(color, -0.5), light: shade(color, 0.38) }
@@ -808,12 +818,12 @@ export function buildBent({ theme, piece, color, variant }) {
   for (const cell of piece.cells) count[cell[line]] = (count[cell[line]] || 0) + 1
   const spine = Number(Object.keys(count).find((k) => count[k] === len))
   const sides = piece.cells.filter((cell) => cell[line] !== spine)
-  const { vehicle, extra, at, cast } = BENT[theme.id](len)
+  const { vehicle, extra, at, cast, size = 1 } = BENT[theme.id](len)
   const end = sides[0][horizontal ? 1 : 0] // 0 or len - 1: which end of the vehicle the side square is next to
   const flipped = sides.length === 1 && (at === 'front' ? end === 0 : end === len - 1)
   let vtf = horizontal ? `translate(0,${spine * 100})` : `translate(${spine * 100 + 100},0) rotate(90)`
   if (flipped) vtf += ` translate(${W},0) scale(-1,1)`
-  const v = vehicle(W, c, false, variant, sides.length > 1, true)
+  const v = fitted(vehicle(W, c, false, variant, sides.length > 1, true), W)
   const parts = v.parts.map((p) => ({ ...p, tf: vtf }))
 
   const placed = sides.map(([r, col]) => {
@@ -822,7 +832,8 @@ export function buildBent({ theme, piece, color, variant }) {
     else if (horizontal) { tf = `translate(${col * 100 + 100},${r * 100 + 100}) rotate(180)`; mirror = !flipped }
     else if (col > spine) { tf = `translate(${col * 100},${r * 100 + 100}) rotate(-90)`; mirror = !flipped }
     else { tf = `translate(${col * 100 + 100},${r * 100}) rotate(90)`; mirror = flipped }
-    return { tf: mirror ? `${tf} translate(100,0) scale(-1,1)` : tf, parts: extra(c) }
+    const full = mirror ? `${tf} translate(100,0) scale(-1,1)` : tf
+    return { tf: size === 1 ? full : `${full} translate(50,-24) scale(${size}) translate(-50,24)`, parts: extra(c).map((p) => ({ ...p, z0: p.z0 * size, z1: p.z1 * size })) }
   })
   // the same part of each attachment shares one set of layers
   placed[0].parts.forEach((p0, k) => {
@@ -832,7 +843,7 @@ export function buildBent({ theme, piece, color, variant }) {
       top: <>{placed.map((a, j) => <g key={j} transform={a.tf}>{a.parts[k].top}</g>)}</>,
     })
   })
-  return { parts, shadows: [{ d: v.shadow, tf: vtf }, ...(cast ? placed.map((a) => ({ d: cast, tf: a.tf })) : [])] }
+  return { parts, shadows: [{ d: v.shadow, tf: v.inner ? `${vtf} ${v.inner}` : vtf }, ...(cast ? placed.map((a) => ({ d: cast, tf: a.tf })) : [])] }
 }
 
 export const THEMES = [
@@ -911,7 +922,7 @@ export function buildPiece({ theme, len, color, hero, paint, variant = 0, piece 
   if (piece && piece.shape !== 'I') return buildBent({ theme, piece, color, variant })
   const base = hero ? paint.stops[0] : color
   const c = { base, fill: hero ? `url(#tsq-paint-${paint.id})` : base, dark: shade(base, -0.3), darker: shade(base, -0.5), light: shade(base, 0.38) }
-  return theme.art(len * 100, c, hero, variant)
+  return fitted(theme.art(len * 100, c, hero, variant), len * 100)
 }
 export const artTransform = (len, vertical, flip) => {
   const W = len * 100
@@ -932,7 +943,7 @@ export function PieceArt({ theme, len, vertical, color, hero, paint, variant, st
   const { viewBox, tf } = artTransform(len, vertical, false)
   return (
     <svg viewBox={viewBox} className={className} style={style} aria-hidden="true">
-      <g transform={tf}>{parts.map((p, i) => <PartTop key={i} p={p} />)}</g>
+      <g transform={tf}>{parts.map((p, i) => <g key={i} transform={p.inner}><PartTop p={p} /></g>)}</g>
     </svg>
   )
 }

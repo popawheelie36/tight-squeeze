@@ -15,7 +15,7 @@ const Piece = memo(function Piece({ p, index, pos, cell, theme, paint, state, ha
   const x = (vertical ? p.c : pos) * cell
   const y = (vertical ? pos : p.r) * cell
   const color = theme.palette[(index - 1) % theme.palette.length]
-  const { parts, shadow, shadows } = useMemo(
+  const { parts, shadow, shadows, inner } = useMemo(
     () => buildPiece({ theme, len: p.len, color, hero, paint, variant: (index >> 1) % 2, piece: p }),
     [theme, p.len, p.cells, p.shape, p.dir, color, hero, paint, index],
   )
@@ -25,7 +25,7 @@ const Piece = memo(function Piece({ p, index, pos, cell, theme, paint, state, ha
   // a part can carry its own placement (bent pieces: the vehicle and its attachments sit in different spots)
   const slice = (key, z, q, children) => (
     <svg key={key} viewBox={viewBox} style={{ transform: `translateZ(${(z * cell).toFixed(2)}px)` }} aria-hidden="true">
-      <g transform={(q.tf ?? tf) || undefined}>{children}</g>
+      <g transform={(q.tf ?? tf) || undefined}>{q.inner ? <g transform={q.inner}>{children}</g> : children}</g>
     </svg>
   )
   const top = Math.max(...parts.map((q) => q.z1))
@@ -50,7 +50,7 @@ const Piece = memo(function Piece({ p, index, pos, cell, theme, paint, state, ha
     >
       {pad(0)}
       <svg viewBox={viewBox} style={{ transform: `translate3d(${cell * 0.09}px, ${cell * 0.15}px, 0px)`, filter: `blur(${Math.max(2, cell * 0.07)}px)`, opacity: 0.38 }} aria-hidden="true">
-        {shadows ? shadows.map((sh, k) => <path key={k} d={sh.d} transform={sh.tf} fill="#000" />) : <g transform={tf}><path d={shadow} fill="#000" /></g>}
+        {shadows ? shadows.map((sh, k) => <path key={k} d={sh.d} transform={sh.tf} fill="#000" />) : <g transform={tf}><path d={shadow} transform={inner} fill="#000" /></g>}
       </svg>
       <div className="lift">
         {parts.map((q, i) => {
