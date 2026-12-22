@@ -1,7 +1,7 @@
 # Tight Squeeze
 
 A family sliding-block puzzle for phones. Slide the pieces out of the way and get the star piece out through the gap.
-Original game: its own name, artwork and 160 generated, solver-checked puzzles (40 levels + 120 daily puzzles).
+Original game: its own name, artwork and 200 generated, solver-checked puzzles (80 levels + 120 daily puzzles).
 
 ## Run it
 
@@ -29,7 +29,7 @@ On a phone, open the site and use "Add to Home Screen" to get a full-screen app 
 | File | What it does |
 | --- | --- |
 | `src/game/engine.js` | Puzzle rules and the solver (used for hints and for checking levels) |
-| `src/game/levels.json` | The puzzles. `campaign` = 40 levels in play order, `daily` = pool for the daily puzzle |
+| `src/game/levels.json` | The puzzles. `campaign` = 80 levels in play order, `daily` = pool for the daily puzzle |
 | `src/game/levels.js` | Difficulty labels (Easy up to 7 moves, Medium 13, Hard 21, Very hard beyond) and the daily picker |
 | `src/game/scoring.js` | Stars, coins, crowns, streaks, hint cost, how many levels stay unlocked |
 | `src/game/themes.jsx` | The five themes, all piece artwork (built from stacked 3D parts), shop items |
@@ -39,13 +39,40 @@ On a phone, open the site and use "Add to Home Screen" to get a full-screen app 
 | `src/components/Board.jsx` | The tilted 3D board and touch dragging |
 | `src/screens/` | Home, Levels, Game, Shop, Family, Settings, player picker |
 
+## Levels
+
+80 levels in four packs, plus a pool of 120 daily puzzles:
+
+| Levels | Pack | Board | Pieces |
+| --- | --- | --- | --- |
+| 1-40 | Classic | 6x6 | straight |
+| 41-52 | Bent pieces | 6x6 | straight, L and U shapes |
+| 53-66 | Big boards | 7x7 | straight, L and U shapes |
+| 67-80 | Giant boards | 8x8 | straight, L and U shapes |
+
+Every piece, bent or straight, slides along one direction only. Bent pieces carry arrows showing which way.
+
 ## Making more levels
 
 ```
 gcc -O3 -o gen scripts/gen.c
-./gen 1 60 > pool.txt                      # 60 seconds of random puzzle generation (seed 1)
-node scripts/generate-levels.mjs pool.txt  # picks a difficulty ramp, re-solves each one, writes levels.json
+# ./gen <seed> <seconds> <boardSize> <minPieces> <maxPieces> <%3-long> <%small L> <%big L> <%U>
+
+# classic 6x6 levels + daily pool
+./gen 1 60 6 4 14 30 0 0 0 > pool.txt
+node scripts/generate-levels.mjs pool.txt
+
+# levels 41-80: put four pools in one folder, then pick from them
+mkdir pools
+./gen 11 25 6 7 12 18 14 10 0 > pools/a1.txt    # 6x6, L shapes only (the gentle introduction)
+./gen 21 60 6 7 12 16 12 9 9 > pools/a2.txt     # 6x6, L and U
+./gen 31 170 7 10 17 20 10 8 7 > pools/b.txt    # 7x7
+./gen 41 300 8 13 21 22 10 8 7 > pools/c.txt    # 8x8 (good ones are rarer, so run it longer)
+node scripts/build-expansion.mjs pools
 ```
+
+Both scripts re-solve every puzzle they choose with the game's own solver before writing `src/game/levels.json`.
+The expansion script also insists that bent pieces actually move in the best solution, and that a hint computes quickly.
 
 ## Scoring rules (all in `scoring.js`)
 

@@ -4,7 +4,7 @@ import Backdrop from '../components/Backdrop.jsx'
 import { CAMPAIGN, dailyLevel, dateKey } from '../game/levels.js'
 import { paintById } from '../game/themes.jsx'
 import { liveStreak, nextLevel, totalCrowns, totalStars } from '../game/scoring.js'
-import { Coins, CrownIcon, FlameIcon, Icon, StarIcon } from '../components/ui.jsx'
+import { Coins, CrownIcon, DifficultyTag, FlameIcon, Icon, StarIcon } from '../components/ui.jsx'
 import { sfx } from '../game/audio.js'
 
 export default function Home() {
@@ -33,16 +33,16 @@ export default function Home() {
 
       {/* The next puzzle itself is the hero: tap it to play. */}
       <button className="card press mt-3 p-3 text-left block w-full relative overflow-hidden" style={{ background: level.theme.page, color: level.theme.text }} onClick={() => nav('game', { mode: 'campaign', index: next })}>
-        <Backdrop theme={level.theme} horizon={112} clear={34} />
-        <div className="relative flex items-center justify-between gap-2">
-          <span className={`h-display text-[24px] plate ${level.theme.dark ? 'dark' : ''}`}>{allDone ? `Replay level ${next + 1}` : `Level ${next + 1}`}</span>
-          <span className={`text-[15px] inline-flex items-center gap-2 plate !py-1 ${level.theme.dark ? 'dark' : ''}`}>
-            <span className="font-display rounded-full px-2 py-[1px] border-2 border-ink text-[13px]" style={{ background: level.difficulty.color, color: level.difficulty.text }}>{level.difficulty.label}</span>
-            <span className="opacity-80">{level.theme.name}</span>
-          </span>
+        <Backdrop theme={level.theme} horizon={140} clear={30} />
+        <div className={`relative plate ${level.theme.dark ? 'dark' : ''}`}>
+          <div className="h-display text-[24px] leading-tight whitespace-nowrap">{allDone ? `Replay level ${next + 1}` : `Level ${next + 1}`}</div>
+          <div className="text-[14px] flex items-center gap-2 min-w-0">
+            <DifficultyTag d={level.difficulty} />
+            <span className="opacity-80 truncate">{level.theme.name}</span>
+          </div>
         </div>
         <div className="relative h-[200px] pointer-events-none mt-1 mb-2">
-          <Board pieces={level.pieces} theme={level.theme} paint={paintById(profile.paint)} tilt={store.settings.tilt + 14} locked />
+          <Board pieces={level.pieces} size={level.size} theme={level.theme} paint={paintById(profile.paint)} tilt={store.settings.tilt + 14} locked />
         </div>
         <div className="relative btn btn-big btn-sun w-full" style={{ color: '#1B2340' }}>Play</div>
       </button>

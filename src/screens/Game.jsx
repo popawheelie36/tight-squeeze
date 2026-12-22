@@ -7,7 +7,7 @@ import { isSolved, solve, withPos } from '../game/engine.js'
 import { CAMPAIGN, dailyLevel } from '../game/levels.js'
 import { paintById } from '../game/themes.jsx'
 import { HINT_COST, recordWin, threeStarMoves, twoStarMoves } from '../game/scoring.js'
-import { Coins, CoinIcon, Icon, Stars } from '../components/ui.jsx'
+import { Coins, CoinIcon, DifficultyTag, Icon, Stars } from '../components/ui.jsx'
 import { sfx } from '../game/audio.js'
 
 export default function Game({ mode, index }) {
@@ -52,7 +52,7 @@ export default function Game({ mode, index }) {
     setPieces(next)
     setHint(null)
     sfx.drop()
-    if (isSolved(next)) {
+    if (isSolved(next, level.size)) {
       setExiting(true)
       const made = moves + 1
       setTimeout(() => {
@@ -80,7 +80,7 @@ export default function Game({ mode, index }) {
   const showHint = () => {
     if (exiting || hint) return
     if (profile.coins < HINT_COST) { setToast(`A hint costs ${HINT_COST} coins. Earn coins by collecting stars.`); sfx.bump(); return }
-    const path = solve(pieces)
+    const path = solve(pieces, level.size)
     if (!path?.length) return
     setProfile({ ...profile, coins: profile.coins - HINT_COST })
     setHint(path[0])
@@ -93,6 +93,7 @@ export default function Game({ mode, index }) {
   const title = mode === 'daily' ? "Today's puzzle" : `Level ${index + 1}`
   const hasNext = mode === 'campaign' && index + 1 < CAMPAIGN.length
   const plate = `plate ${theme.dark ? 'dark' : ''}`
+  const bent = level.pieces.some((p) => p.shape !== 'I')
 
   return (
     <div ref={root} className="relative overflow-hidden" style={{ background: theme.page, color: theme.text }}>
@@ -103,7 +104,7 @@ export default function Game({ mode, index }) {
           <div className="flex-1 min-w-0"><div className={plate}>
             <h1 className="h-display text-[26px] truncate">{title}</h1>
             <div className="text-[14px] -mt-0.5 flex items-center gap-2">
-              <span className="font-display rounded-full px-2 py-[1px] border-2 border-ink text-[13px]" style={{ background: level.difficulty.color, color: level.difficulty.text }}>{level.difficulty.label}</span>
+              <DifficultyTag d={level.difficulty} />
               <span className="opacity-80 truncate">{theme.name}</span>
             </div>
           </div></div>
@@ -124,11 +125,11 @@ export default function Game({ mode, index }) {
         </div>
 
         <div ref={area} className="flex-1 min-h-0 py-2">
-          <Board pieces={pieces} theme={theme} paint={paintById(profile.paint)} tilt={store.settings.tilt} hint={hint} exiting={exiting} locked={exiting} onMove={onMove} />
+          <Board pieces={pieces} size={level.size} theme={theme} paint={paintById(profile.paint)} tilt={store.settings.tilt} hint={hint} exiting={exiting} locked={exiting} onMove={onMove} />
         </div>
 
-        <p className="text-center text-[15px] min-h-[22px] mb-3 opacity-90">
-          {hint ? 'Slide the bobbing piece to the dashed spot.' : `Get the ${theme.hero} with the star to ${theme.exit}.`}
+        <p className="text-center text-[15px] leading-snug min-h-[22px] mb-3 opacity-90">
+          {hint ? 'Slide the bobbing piece to the dashed spot.' : `Get the ${theme.hero} with the star to ${theme.exit}.${bent ? ' Bent pieces only slide the way their arrows point.' : ''}`}
         </p>
 
         <div className="grid grid-cols-3 gap-3" style={{ color: '#1B2340' }}>

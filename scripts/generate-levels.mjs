@@ -1,24 +1,13 @@
 // Turns the raw output of scripts/gen.c into src/game/levels.json.
-//   gcc -O3 -o gen scripts/gen.c && ./gen 1 60 > pool.txt && node scripts/generate-levels.mjs pool.txt
+// Builds the classic 40 levels and the daily pool (6x6, straight pieces only):
+//   gcc -O3 -o gen scripts/gen.c && ./gen 1 60 6 4 14 30 0 0 0 > pool.txt && node scripts/generate-levels.mjs pool.txt
 // Every chosen puzzle is re-solved here with the game's own solver before it is written out.
 import { readFileSync, writeFileSync } from 'node:fs'
-import { solve } from '../src/game/engine.js'
+import { readPool, inspect, pack } from './pool.mjs'
 
 let seed = 20261220
 const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296
-
-const seen = new Set()
-const all = []
-for (const line of readFileSync(process.argv[2], 'utf8').trim().split('\n')) {
-  const t = line.split(' ')
-  const optimal = +t[0]
-  const pieces = []
-  for (let i = 2; i < t.length; i += 4) pieces.push({ r: +t[i], c: +t[i + 1], len: +t[i + 2], dir: t[i + 3] })
-  const key = pieces.map((p) => `${p.dir}${p.r}${p.c}${p.len}`).sort().join('')
-  if (seen.has(key)) continue
-  seen.add(key)
-  all.push({ optimal, pieces })
-}
+const all = readPool(process.argv[2])
 
 const used = new Set()
 // Evenly spaced picks across a difficulty band so each tier ramps smoothly.
@@ -47,12 +36,11 @@ const ORDER = 'EEEMEMEHEM' + 'EMMHEMVEMH' + 'HMVHEHVMHV' + 'VHVMVHVVHV'
 const campaign = [...ORDER].map((k) => bands[k].shift())
 const daily = pick(7, 16, 120).sort(() => rnd() - 0.5)
 
-for (const x of [...campaign, ...daily]) {
-  const s = solve(x.pieces)
-  if (!s || s.length !== x.optimal) throw new Error('verification failed for a puzzle')
-}
-const pack = (x) => ({ optimal: x.optimal, pieces: x.pieces.map((p) => [p.r, p.c, p.len, p.dir]) })
-writeFileSync(new URL('../src/game/levels.json', import.meta.url), JSON.stringify({ campaign: campaign.map(pack), daily: daily.map(pack) }))
+for (const x of [...campaign, ...daily]) if (!inspect(x)) throw new Error('verification failed for a puzzle')
+const file = new URL('../src/game/levels.json', import.meta.url)
+const old = JSON.parse(readFileSync(file))
+// keeps any expansion levels (41 and up) that are already in the file
+writeFileSync(file, JSON.stringify({ campaign: [...campaign.map(pack), ...old.campaign.slice(40)], daily: daily.map(pack) }))
 console.log('unique puzzles in pool:', all.length)
 console.log('campaign optimal moves:', campaign.map((x) => x.optimal).join(','))
 console.log('campaign piece counts :', campaign.map((x) => x.pieces.length).join(','))

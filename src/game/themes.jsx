@@ -445,6 +445,87 @@ function machine(W, c, hero, variant = 0) {
   }
 }
 
+// ---------- bent pieces (L and U shapes) ----------
+// These are drawn straight onto their squares (no rotating): one joined-up deck in the piece's color,
+// something tall on each square to give it shape, and an arrow at each end showing which way it slides.
+function outline(cells, m, r) {
+  const has = new Set(cells.map(([a, b]) => `${a},${b}`))
+  let d = ''
+  for (const [dr, dc] of cells) {
+    d += rr(dc * 100 + m, dr * 100 + m, 100 - 2 * m, 100 - 2 * m, r)
+    if (has.has(`${dr},${dc + 1}`)) d += `M${dc * 100 + 50},${dr * 100 + m}h100v${100 - 2 * m}h-100z`
+    if (has.has(`${dr + 1},${dc}`)) d += `M${dc * 100 + m},${dr * 100 + 50}h${100 - 2 * m}v100h${-(100 - 2 * m)}z`
+  }
+  return d
+}
+// What sits on each square: [outline, height, wall color(s), top face]
+const MODULES = {
+  cab: (x, y, c) => [rr(x - 28, y - 28, 56, 56, 12), 0.3, (t) => (t < 0.4 ? c.dark : GLASS), (
+    <g key={`${x}${y}`}><path d={rr(x - 28, y - 28, 56, 56, 12)} fill={GLASS_TOP} /><path d={rr(x - 19, y - 19, 38, 38, 7)} fill={c.light} stroke={c.dark} strokeWidth="2.5" /></g>
+  )],
+  cabin: (x, y, c) => [rr(x - 28, y - 26, 56, 52, 10), 0.3, (t) => (t > 0.35 && t < 0.7 ? GLASS : '#DDE3EC'), (
+    <g key={`${x}${y}`}><path d={rr(x - 28, y - 26, 56, 52, 10)} fill="#fff" stroke="#AEB8CA" strokeWidth="3" /><path d={rr(x - 19, y - 17, 38, 34, 6)} fill={c.light} stroke={c.dark} strokeWidth="2" /></g>
+  )],
+  box: (x, y, c) => [rr(x - 30, y - 30, 60, 60, 7), 0.28, shade(c.base, -0.12), (
+    <g key={`${x}${y}`}><path d={rr(x - 30, y - 30, 60, 60, 7)} fill={c.light} stroke={c.dark} strokeWidth="3" />{[-14, 0, 14].map((o) => <path key={o} d={`M${x + o},${y - 25}v50`} stroke={c.dark} strokeWidth="2.5" opacity=".35" />)}</g>
+  )],
+  crate: (x, y) => [rr(x - 27, y - 27, 54, 54, 5), 0.24, '#7C4F26', (
+    <g key={`${x}${y}`}><path d={rr(x - 27, y - 27, 54, 54, 5)} fill="#CF9453" stroke="#8A5A2B" strokeWidth="3" /><path d={`M${x - 19},${y - 19}l38,38m0,-38l-38,38`} stroke="#8A5A2B" strokeWidth="3" opacity=".7" /></g>
+  )],
+  dome: (x, y) => [oval(x, y, 27), 0.2, '#1F6E8C', (
+    <g key={`${x}${y}`}><path d={oval(x, y, 27)} fill="#7FE7FF" stroke="#1F6E8C" strokeWidth="3" /><path d={`M${x - 15},${y - 8}q10,-12 24,-6`} fill="none" stroke="#fff" strokeWidth="3.5" strokeLinecap="round" opacity=".85" /></g>
+  )],
+  mound: (x, y) => [oval(x, y, 31, 28), 0.18, '#5E3B1C', (
+    <g key={`${x}${y}`}><path d={oval(x, y, 31, 28)} fill="#8B5A2E" />{[[-12, -6], [8, 8], [12, -10], [-4, 12]].map(([a, b]) => <circle key={a} cx={x + a} cy={y + b} r="4" fill="#B58A5A" />)}</g>
+  )],
+  office: (x, y) => [rr(x - 31, y - 27, 62, 54, 6), 0.3, (t) => (t > 0.35 && t < 0.72 ? GLASS : '#E3E8F0'), (
+    <g key={`${x}${y}`}><path d={rr(x - 31, y - 27, 62, 54, 6)} fill="#F6F8FB" stroke="#AEB8CA" strokeWidth="3" /><rect x={x - 12} y={y - 9} width="24" height="18" rx="3" fill="#C3CAD8" stroke="#8791A8" strokeWidth="2" /></g>
+  )],
+}
+const RIGS = {
+  harbor: { z0: 0, z1: 0.28, lead: 'cabin', rest: 'crate', trim: '#F4F6FA' },
+  lot: { z0: 0.08, z1: 0.3, lead: 'cab', rest: 'box', under: true },
+  rail: { z0: 0.07, z1: 0.3, lead: 'cab', rest: 'mound', under: true },
+  space: { z0: 0.12, z1: 0.36, lead: 'dome', rest: 'dome', glow: true },
+  site: { z0: 0.08, z1: 0.3, lead: 'cab', rest: 'office', under: true },
+}
+export function buildRig({ theme, cells, dir, color }) {
+  const c = { base: color, fill: color, dark: shade(color, -0.3), darker: shade(color, -0.5), light: shade(color, 0.38) }
+  const style = RIGS[theme.id]
+  const deck = outline(cells, 7, 17)
+  const along = dir === 'h' ? 1 : 0
+  const front = cells.reduce((a, b) => (b[along] > a[along] ? b : a))
+  const back = cells.reduce((a, b) => (b[along] < a[along] ? b : a))
+  const parts = []
+  if (style.under) parts.push(part(outline(cells, 2, 13), 0, 0.15, 1, TIRE, <path d={outline(cells, 2, 13)} fill="#2A3049" />))
+  if (style.glow) parts.push(part(deck, 0.012, 0.012, 0, null, <path d={outline(cells, 0, 22)} fill="#7FE7FF" opacity=".26" />))
+  parts.push(part(deck, style.z0, style.z1, 3, (t) => (style.trim && t > 0.7 ? style.trim : t < 0.4 ? c.darker : c.dark), (
+    <>
+      <path d={deck} fill={c.fill} stroke={c.dark} strokeWidth="6" />
+      <path d={deck} fill={c.fill} />
+      {cells.map(([dr, dc]) => <path key={`${dr}${dc}`} d={rr(dc * 100 + 15, dr * 100 + 15, 70, 70, 11)} fill={c.light} opacity=".4" />)}
+    </>
+  ), true))
+  const tops = new Map()
+  const add = (kind, list) => {
+    if (!list.length) return
+    const made = list.map(([dr, dc]) => MODULES[kind](dc * 100 + 50, dr * 100 + 50, c))
+    list.forEach(([dr, dc], k) => tops.set(`${dr},${dc}`, style.z1 + made[k][1]))
+    parts.push(part(made.map((m) => m[0]).join(''), style.z1, style.z1 + made[0][1], 2, made[0][2], <>{made.map((m) => m[3])}</>))
+  }
+  add(style.lead, [front])
+  add(style.rest, cells.filter((x) => x !== front))
+  // direction arrows, sitting on top of whatever is on the end squares
+  const arrow = ([dr, dc], sign) => {
+    const x = dc * 100 + 50, y = dr * 100 + 50
+    const d = dir === 'h' ? `M${x - 8 * sign},${y - 13}L${x + 10 * sign},${y}L${x - 8 * sign},${y + 13}Z` : `M${x - 13},${y - 8 * sign}L${x},${y + 10 * sign}L${x + 13},${y - 8 * sign}Z`
+    const z = tops.get(`${dr},${dc}`) + 0.015
+    return part(d, z, z, 0, null, <path d={d} fill="#fff" stroke={INK} strokeWidth="5" strokeLinejoin="round" />)
+  }
+  parts.push(arrow(front, 1), arrow(back, -1))
+  return { parts, shadow: deck }
+}
+
 export const THEMES = [
   {
     id: 'harbor', name: 'Harbor', hero: 'tugboat', exit: 'open water', art: boat, motion: 'bob',
@@ -516,8 +597,9 @@ export function ArtDefs() {
   )
 }
 
-// Work out the colors and parts for one piece.
-export function buildPiece({ theme, len, color, hero, paint, variant = 0 }) {
+// Work out the colors and parts for one piece. Bent pieces (shape 'L' or 'U') use the rig artwork above.
+export function buildPiece({ theme, len, color, hero, paint, variant = 0, piece }) {
+  if (piece && piece.shape !== 'I') return buildRig({ theme, cells: piece.cells, dir: piece.dir, color })
   const base = hero ? paint.stops[0] : color
   const c = { base, fill: hero ? `url(#tsq-paint-${paint.id})` : base, dark: shade(base, -0.3), darker: shade(base, -0.5), light: shade(base, 0.38) }
   return theme.art(len * 100, c, hero, variant)

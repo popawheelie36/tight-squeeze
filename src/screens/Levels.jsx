@@ -1,5 +1,5 @@
 import { useApp } from '../App.jsx'
-import { CAMPAIGN, DIFFICULTY } from '../game/levels.js'
+import { CAMPAIGN, DIFFICULTY, PACKS } from '../game/levels.js'
 import { isUnlocked, totalStars } from '../game/scoring.js'
 import { CrownIcon, Icon, StarIcon, Stars, TopBar } from '../components/ui.jsx'
 import { sfx } from '../game/audio.js'
@@ -16,8 +16,12 @@ export default function Levels() {
           </span>
         ))}
       </div>
-      <div className="grid grid-cols-4 gap-2.5">
-        {CAMPAIGN.map((lvl) => {
+      {PACKS.map((pack) => (
+        <section key={pack.title} className="mb-5">
+          <h2 className="h-display text-[22px] leading-tight">{pack.title}</h2>
+          <p className="text-[14px] opacity-75 mb-2">{pack.note}</p>
+          <div className="grid grid-cols-4 gap-2.5">
+        {CAMPAIGN.slice(pack.from, pack.to + 1).map((lvl) => {
           const done = profile.levels[lvl.id]
           const open = isUnlocked(profile, lvl.id)
           const d = lvl.difficulty
@@ -32,13 +36,15 @@ export default function Levels() {
                 <span className="text-[24px] leading-none mb-1 inline-flex items-center gap-1">{!open && <Icon name="lock" size={15} />}{lvl.id + 1}</span>
                 {open && <Stars n={done?.stars || 0} size={15} />}
               </span>
-              <span className="w-full text-[12.5px] leading-none py-[5px] border-t-[3px] border-ink" style={{ background: d.color, color: d.text }}>{d.label}</span>
+              <span className="w-full text-[12.5px] leading-none py-[5px] border-t-[3px] border-ink whitespace-nowrap" style={{ background: d.color, color: d.text }}>{d.label}</span>
               {done?.perfect && <span className="absolute top-0.5 right-1"><CrownIcon size={16} /></span>}
             </button>
           )
         })}
       </div>
-      <p className="text-[14px] mt-4 opacity-75">Levels get harder on average as you climb, with a few tougher ones mixed in early. Solve a level to open the next one. You can always skip ahead by two.</p>
+        </section>
+      ))}
+      <p className="text-[14px] opacity-75">Each pack starts gentle and gets harder as you climb, with a few tougher ones mixed in early. Solve a level to open the next one. You can always skip ahead by two.</p>
     </div>
   )
 }

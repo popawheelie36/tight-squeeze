@@ -56,6 +56,10 @@ export function FlameIcon({ size = 22, on = true }) {
   )
 }
 
+export const DifficultyTag = ({ d }) => (
+  <span className="font-display rounded-full px-2 py-[1px] border-2 border-ink text-[13px] whitespace-nowrap shrink-0" style={{ background: d.color, color: d.text }}>{d.label}</span>
+)
+
 export const Coins = ({ n }) => <span className="chip"><CoinIcon />{n}</span>
 
 export function TopBar({ title, onBack, right, color }) {

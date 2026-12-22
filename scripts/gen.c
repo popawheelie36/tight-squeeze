@@ -1,56 +1,75 @@
-// Fast original-puzzle generator. Random layout -> explore every reachable arrangement ->
-// keep the arrangement farthest from solved. Prints: optimal n then n x "r c len dir".
-// Build: gcc -O3 -march=native -o gen scripts/gen.c    Run: ./gen <seed> <seconds>
+// Fast original-puzzle generator for Tight Squeeze.
+// Random layout -> explore every reachable arrangement -> keep the arrangement farthest from solved.
+// Handles any board size up to 8x8 and bent pieces (L and U shapes) that slide along one direction.
+//
+// Build: gcc -O3 -march=native -o gen scripts/gen.c
+// Run:   ./gen <seed> <seconds> <boardSize> <minPieces> <maxPieces> <%I3> <%L3> <%L4> <%U5> [maxStates]
+// Prints one puzzle per line: optimal size pieces, then per piece: row col dir cells (dr dc)...
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <stdint.h>
 #include <time.h>
-#define N 6
-#define CAP (1u << 19)
+#define MAXP 21
 #define TSIZE (1u << 21)
-static int n, dir[16], len[16], fix[16];
-static uint64_t *keys; static uint32_t *vals; static uint64_t *S; static int16_t *dist; static uint32_t *Q, *slot;
+static int N, n, CAP = 250000;
+static int dir[MAXP], nc[MAXP], cr[MAXP][5], cc[MAXP][5], fix[MAXP], ext[MAXP]; // dir 0 = slides left/right, 1 = up/down
+static uint64_t *keys; static uint32_t *vals, *slot, *Q; static uint64_t *S; static int16_t *dist;
 static uint64_t rs;
 static uint32_t rnd(void){ rs ^= rs << 13; rs ^= rs >> 7; rs ^= rs << 17; return (uint32_t)(rs >> 11); }
 static inline int getp(uint64_t s, int i){ return (s >> (3*i)) & 7; }
 static inline uint64_t setp(uint64_t s, int i, int p){ return (s & ~(7ULL << (3*i))) | ((uint64_t)p << (3*i)); }
-static void fill(uint64_t s, int8_t *g){
-  memset(g, -1, 36);
-  for (int i = 0; i < n; i++){ int p = getp(s, i);
-    for (int k = 0; k < len[i]; k++){ if (dir[i]) g[(p+k)*N + fix[i]] = i; else g[fix[i]*N + p + k] = i; } }
-}
-static inline uint32_t find(uint64_t k){ uint32_t h = (uint32_t)((k * 0x9E3779B97F4A7C15ULL) >> 43);
-  while (keys[h] && keys[h] != k + 1) h = (h + 1) & (TSIZE - 1); return h; }
+static inline int cell(int i, int p, int k){ return dir[i] ? (p + cr[i][k]) * N + fix[i] + cc[i][k] : (fix[i] + cr[i][k]) * N + p + cc[i][k]; }
+static void fill(uint64_t s, int8_t *g){ memset(g, -1, 64); for (int i = 0; i < n; i++){ int p = getp(s, i); for (int k = 0; k < nc[i]; k++) g[cell(i, p, k)] = i; } }
+static inline int fits(const int8_t *g, int i, int p){ for (int k = 0; k < nc[i]; k++){ int v = g[cell(i, p, k)]; if (v != -1 && v != i) return 0; } return 1; }
+static inline uint32_t find(uint64_t k){ uint32_t h = (uint32_t)((k * 0x9E3779B97F4A7C15ULL) >> 43); while (keys[h] && keys[h] != k + 1) h = (h + 1) & (TSIZE - 1); return h; }
 static int nbrs(uint64_t s, uint64_t *out){
-  int8_t g[36]; fill(s, g); int c = 0;
+  int8_t g[64]; fill(s, g); int c = 0;
   for (int i = 0; i < n; i++){ int p = getp(s, i);
-    for (int q = p - 1; q >= 0; q--){ int cell = dir[i] ? q*N + fix[i] : fix[i]*N + q; if (g[cell] != -1) break; out[c++] = setp(s, i, q); }
-    for (int q = p + 1; q + len[i] <= N; q++){ int e = q + len[i] - 1; int cell = dir[i] ? e*N + fix[i] : fix[i]*N + e; if (g[cell] != -1) break; out[c++] = setp(s, i, q); }
+    for (int q = p - 1; q >= 0 && fits(g, i, q); q--) out[c++] = setp(s, i, q);
+    for (int q = p + 1; q + ext[i] <= N && fits(g, i, q); q++) out[c++] = setp(s, i, q);
   }
   return c;
 }
+// Shapes are defined sliding left/right, then turned for up/down. kind: 0 I2, 1 I3, 2 L3, 3 L4, 4 U5
+static int shape(int kind, int d, int (*o)[2]){
+  int k = 0, side = rnd() & 1, end = rnd() & 1, len = kind == 0 ? 2 : kind == 2 ? 2 : 3;
+  int spine = (kind >= 2) ? side : 0;
+  for (int x = 0; x < len; x++){ o[k][0] = spine; o[k][1] = x; k++; }
+  if (kind == 2 || kind == 3){ o[k][0] = 1 - spine; o[k][1] = end ? len - 1 : 0; k++; }
+  if (kind == 4){ o[k][0] = 1 - spine; o[k][1] = 0; k++; o[k][0] = 1 - spine; o[k][1] = len - 1; k++; }
+  if (d) for (int j = 0; j < k; j++){ int t = o[j][0]; o[j][0] = o[j][1]; o[j][1] = t; }
+  return k;
+}
 int main(int argc, char **argv){
-  rs = 88172645463325252ULL ^ ((uint64_t)atoi(argv[1]) * 2654435761ULL); double secs = atof(argv[2]);
-  keys = calloc(TSIZE, 8); vals = malloc(TSIZE * 4); S = malloc(CAP * 8); dist = malloc(CAP * 2); Q = malloc(CAP * 4); slot = malloc(CAP * 4);
-  clock_t t0 = clock(); uint64_t nb[80];
+  if (argc < 10){ fprintf(stderr, "usage: gen seed seconds size minPieces maxPieces pI3 pL3 pL4 pU5 [maxStates]\n"); return 1; }
+  rs = 88172645463325252ULL ^ ((uint64_t)atoi(argv[1]) * 2654435761ULL); double secs = atof(argv[2]); N = atoi(argv[3]);
+  int minP = atoi(argv[4]), maxP = atoi(argv[5]), pI3 = atoi(argv[6]), pL3 = atoi(argv[7]), pL4 = atoi(argv[8]), pU5 = atoi(argv[9]);
+  if (argc > 10) CAP = atoi(argv[10]);
+  if (maxP > MAXP) maxP = MAXP;
+  keys = calloc(TSIZE, 8); vals = malloc(TSIZE * 4); S = malloc((size_t)CAP * 8); dist = malloc((size_t)CAP * 2); Q = malloc((size_t)CAP * 4); slot = malloc((size_t)CAP * 4);
+  clock_t t0 = clock(); uint64_t nb[MAXP * 8];
   while ((double)(clock() - t0) / CLOCKS_PER_SEC < secs){
-    int8_t g[36]; memset(g, -1, 36); int hero = 1 + rnd() % 4; uint64_t s = 0; n = 0;
-    int target = 4 + rnd() % 11; int tries = 0;
-    dir[0] = 0; len[0] = 2; fix[0] = hero; int hp = rnd() % 3; s = setp(s, 0, hp); g[hero*N+hp] = 0; g[hero*N+hp+1] = 0; n = 1;
-    while (n < target && tries++ < 300){
-      int d = rnd() & 1, l = (rnd() % 100 < 70) ? 2 : 3, f = rnd() % N, p = rnd() % (N - l + 1);
-      if (!d && f == hero) continue; int ok = 1;
-      for (int k = 0; k < l; k++){ int cell = d ? (p+k)*N + f : f*N + p + k; if (g[cell] != -1) ok = 0; }
+    int8_t g[64]; memset(g, -1, 64); int hero = 1 + rnd() % (N - 2); uint64_t s = 0; n = 0;
+    int target = minP + rnd() % (maxP - minP + 1), tries = 0, odd = 0;
+    dir[0] = 0; nc[0] = 2; cr[0][0] = 0; cc[0][0] = 0; cr[0][1] = 0; cc[0][1] = 1; fix[0] = hero; ext[0] = 2;
+    int hp = rnd() % (N - 3); s = setp(s, 0, hp); g[hero*N+hp] = 0; g[hero*N+hp+1] = 0; n = 1;
+    while (n < target && tries++ < 400){
+      int roll = rnd() % 100, kind = roll < pU5 ? 4 : roll < pU5 + pL4 ? 3 : roll < pU5 + pL4 + pL3 ? 2 : roll < pU5 + pL4 + pL3 + pI3 ? 1 : 0;
+      int d = rnd() & 1, o[5][2], k = shape(kind, d, o), h = 0, w = 0;
+      for (int j = 0; j < k; j++){ if (o[j][0] + 1 > h) h = o[j][0] + 1; if (o[j][1] + 1 > w) w = o[j][1] + 1; }
+      int r = rnd() % (N - h + 1), c = rnd() % (N - w + 1), ok = 1;
+      for (int j = 0; j < k; j++){ int rr = r + o[j][0], cx = c + o[j][1]; if (g[rr*N+cx] != -1) ok = 0; if (!d && rr == hero) ok = 0; }
       if (!ok) continue;
-      for (int k = 0; k < l; k++){ int cell = d ? (p+k)*N + f : f*N + p + k; g[cell] = n; }
-      dir[n] = d; len[n] = l; fix[n] = f; s = setp(s, n, p); n++;
+      for (int j = 0; j < k; j++){ g[(r + o[j][0])*N + c + o[j][1]] = n; cr[n][j] = o[j][0]; cc[n][j] = o[j][1]; }
+      dir[n] = d; nc[n] = k; fix[n] = d ? c : r; ext[n] = d ? h : w; s = setp(s, n, d ? r : c); if (kind >= 2) odd++; n++;
     }
-    // enumerate component
+    if (n < minP) continue;
+    if ((pL3 + pL4 + pU5) > 0 && odd < 1) continue;
     uint32_t m = 0, head = 0; int over = 0;
     uint32_t h = find(s); keys[h] = s + 1; vals[h] = 0; slot[m] = h; S[m++] = s;
     while (head < m && !over){ int c = nbrs(S[head++], nb);
-      for (int j = 0; j < c; j++){ h = find(nb[j]); if (!keys[h]){ if (m >= CAP){ over = 1; break; } keys[h] = nb[j] + 1; vals[h] = m; slot[m] = h; S[m++] = nb[j]; } } }
+      for (int j = 0; j < c; j++){ h = find(nb[j]); if (!keys[h]){ if (m >= (uint32_t)CAP){ over = 1; break; } keys[h] = nb[j] + 1; vals[h] = m; slot[m] = h; S[m++] = nb[j]; } } }
     if (!over){
       uint32_t qh = 0, qt = 0;
       for (uint32_t i = 0; i < m; i++){ if (getp(S[i], 0) == N - 2){ dist[i] = 0; Q[qt++] = i; } else dist[i] = -1; }
@@ -59,14 +78,12 @@ int main(int argc, char **argv){
           for (int j = 0; j < c; j++){ uint32_t v = vals[find(nb[j])]; if (dist[v] < 0){ dist[v] = dist[i] + 1; Q[qt++] = v; } } }
         int best = dist[last];
         if (best >= 3){
-          // count pieces that can ever move, to skip layouts with dead weight
-          int moved = 0; for (int i = 0; i < n; i++){ int p0 = getp(S[0], i); for (uint32_t k = 1; k < m && k < 4000; k++) if (getp(S[k], i) != p0){ moved++; break; } }
+          int moved = 0; for (int i = 0; i < n; i++){ int p0 = getp(S[0], i); for (uint32_t k = 1; k < m && k < 6000; k++) if (getp(S[k], i) != p0){ moved++; break; } }
           if (moved >= n - 1){
-            // choose among farthest states pseudo-randomly
             uint32_t cnt = 0, pick = last; for (uint32_t i = 0; i < m; i++) if (dist[i] == best && (rnd() % ++cnt) == 0) pick = i;
-            printf("%d %d", best, n);
-            for (int i = 0; i < n; i++){ int p = getp(S[pick], i); printf(" %d %d %d %c", dir[i] ? p : fix[i], dir[i] ? fix[i] : p, len[i], dir[i] ? 'v' : 'h'); }
-            printf("\n");
+            printf("%d %d %d", best, N, n);
+            for (int i = 0; i < n; i++){ int p = getp(S[pick], i); printf(" %d %d %c %d", dir[i] ? p : fix[i], dir[i] ? fix[i] : p, dir[i] ? 'v' : 'h', nc[i]); for (int k = 0; k < nc[i]; k++) printf(" %d %d", cr[i][k], cc[i][k]); }
+            printf("\n"); fflush(stdout);
           }
         }
       }
