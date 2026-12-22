@@ -15,16 +15,17 @@ const Piece = memo(function Piece({ p, index, pos, cell, theme, paint, state, ha
   const x = (vertical ? p.c : pos) * cell
   const y = (vertical ? pos : p.r) * cell
   const color = theme.palette[(index - 1) % theme.palette.length]
-  const { parts, shadow } = useMemo(
+  const { parts, shadow, shadows } = useMemo(
     () => buildPiece({ theme, len: p.len, color, hero, paint, variant: (index >> 1) % 2, piece: p }),
     [theme, p.len, p.cells, p.shape, p.dir, color, hero, paint, index],
   )
   // straight pieces are drawn facing right and turned to fit; bent ones are drawn directly on their squares
   const { viewBox, tf } = bent ? { viewBox: `0 0 ${p.w * 100} ${p.h * 100}` } : artTransform(p.len, vertical, !hero && index % 2 === 1)
   const moving = state === 'dragging'
-  const slice = (key, z, children, style) => (
-    <svg key={key} viewBox={viewBox} style={{ transform: `translateZ(${(z * cell).toFixed(2)}px)`, ...style }} aria-hidden="true">
-      <g transform={tf}>{children}</g>
+  // a part can carry its own placement (bent pieces: the vehicle and its attachments sit in different spots)
+  const slice = (key, z, q, children) => (
+    <svg key={key} viewBox={viewBox} style={{ transform: `translateZ(${(z * cell).toFixed(2)}px)` }} aria-hidden="true">
+      <g transform={(q.tf ?? tf) || undefined}>{children}</g>
     </svg>
   )
   const top = Math.max(...parts.map((q) => q.z1))
@@ -49,7 +50,7 @@ const Piece = memo(function Piece({ p, index, pos, cell, theme, paint, state, ha
     >
       {pad(0)}
       <svg viewBox={viewBox} style={{ transform: `translate3d(${cell * 0.09}px, ${cell * 0.15}px, 0px)`, filter: `blur(${Math.max(2, cell * 0.07)}px)`, opacity: 0.38 }} aria-hidden="true">
-        <g transform={tf}><path d={shadow} fill="#000" /></g>
+        {shadows ? shadows.map((sh, k) => <path key={k} d={sh.d} transform={sh.tf} fill="#000" />) : <g transform={tf}><path d={shadow} fill="#000" /></g>}
       </svg>
       <div className="lift">
         {parts.map((q, i) => {
@@ -57,9 +58,10 @@ const Piece = memo(function Piece({ p, index, pos, cell, theme, paint, state, ha
           const n = lite === 2 ? Math.min(q.n, 2) : lite === 1 ? Math.ceil(q.n * 0.67) : q.n // fewer wall slices on bigger boards, where squares are small
           for (let k = 1; k <= n; k++) {
             const t = k / (n + 1)
-            out.push(slice(`${i}-${k}`, q.z0 + (q.z1 - q.z0) * t, <path d={q.sil} fill={typeof q.side === 'function' ? q.side(t) : q.side} />))
+            const fill = typeof q.side === 'function' ? q.side(t) : q.side
+            out.push(slice(`${i}-${k}`, q.z0 + (q.z1 - q.z0) * t, q, q.shapes ? q.shapes.map((sh, j) => <path key={j} d={sh.d} transform={sh.tf} fill={fill} />) : <path d={q.sil} fill={fill} />))
           }
-          out.push(slice(`${i}-top`, q.z1, <PartTop p={q} />))
+          out.push(slice(`${i}-top`, q.z1, q, <PartTop p={q} />))
           return out
         })}
         {pad(top * cell + 1)}

@@ -129,7 +129,7 @@ export default function Game({ mode, index }) {
         </div>
 
         <p className="text-center text-[15px] leading-snug min-h-[22px] mb-3 opacity-90">
-          {hint ? 'Slide the bobbing piece to the dashed spot.' : `Get the ${theme.hero} with the star to ${theme.exit}.${bent ? ' Bent pieces only slide the way their arrows point.' : ''}`}
+          {hint ? 'Slide the bobbing piece to the dashed spot.' : `Get the ${theme.hero} with the star to ${theme.exit}.${bent ? ' Wide pieces still only drive forwards and backwards.' : ''}`}
         </p>
 
         <div className="grid grid-cols-3 gap-3" style={{ color: '#1B2340' }}>
